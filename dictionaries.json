@@ -1,0 +1,80 @@
+[
+ {
+  "id": "es-en",
+  "name": "Spanish → English",
+  "lang": "es",
+  "defs": "en",
+  "letters": "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ",
+  "file": "dict/es-en.json",
+  "words": 17529,
+  "source": "English Wiktionary",
+  "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
+  "entry_url": "https://en.wiktionary.org/wiki/{w}#Spanish",
+  "licence": "CC BY-SA"
+ },
+ {
+  "id": "es-es",
+  "name": "Español → Español",
+  "lang": "es",
+  "defs": "es",
+  "letters": "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ",
+  "file": "dict/es-es.json",
+  "words": 16058,
+  "source": "Wikcionario",
+  "source_url": "https://es.wiktionary.org/wiki/Wikcionario:Portada",
+  "entry_url": "https://es.wiktionary.org/wiki/{w}#Español",
+  "licence": "CC BY-SA"
+ },
+ {
+  "id": "en-en",
+  "name": "English → English",
+  "lang": "en",
+  "defs": "en",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "file": "dict/en-en.json",
+  "words": 20891,
+  "source": "English Wiktionary",
+  "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
+  "entry_url": "https://en.wiktionary.org/wiki/{w}#English",
+  "licence": "CC BY-SA"
+ },
+ {
+  "id": "en-es",
+  "name": "English → Español",
+  "lang": "en",
+  "defs": "es",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "file": "dict/en-es.json",
+  "words": 9320,
+  "source": "Wikcionario",
+  "source_url": "https://es.wiktionary.org/wiki/Wikcionario:Portada",
+  "entry_url": "https://es.wiktionary.org/wiki/{w}#Inglés",
+  "licence": "CC BY-SA"
+ },
+ {
+  "id": "fr-en",
+  "name": "French → English",
+  "lang": "fr",
+  "defs": "en",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "file": "dict/fr-en.json",
+  "words": 16758,
+  "source": "English Wiktionary",
+  "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
+  "entry_url": "https://en.wiktionary.org/wiki/{w}#French",
+  "licence": "CC BY-SA"
+ },
+ {
+  "id": "de-en",
+  "name": "German → English",
+  "lang": "de",
+  "defs": "en",
+  "letters": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "file": "dict/de-en.json",
+  "words": 18964,
+  "source": "English Wiktionary",
+  "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
+  "entry_url": "https://en.wiktionary.org/wiki/{w}#German",
+  "licence": "CC BY-SA"
+ }
+]
