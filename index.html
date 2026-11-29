@@ -1766,7 +1766,9 @@ function arrange() {
   maxS = 520 / (minH * 0.62);
   footText.textContent = `${count.toLocaleString('en')} words · definitions from `;
   const a = el('a', '', dict.source); a.href = dict.source_url; a.target = '_blank'; a.rel = 'noopener';
-  footText.append(a, ` (${dict.licence})`);
+  // Every dictionary's word ranks come from FrequencyWords (directly, or through doozan's lemma list), CC BY-SA 4.0.
+  const fw = el('a', '', 'FrequencyWords'); fw.href = 'https://github.com/hermitdave/FrequencyWords'; fw.target = '_blank'; fw.rel = 'noopener';
+  footText.append(a, ` (${dict.licence}) · word frequencies from `, fw, ' (CC BY-SA 4.0)');
 }
 const coarseBtn = document.getElementById('opt-coarse');
 coarseBtn.setAttribute('aria-pressed', String(coarse));
