@@ -10,7 +10,9 @@
   "source": "English Wiktionary",
   "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
   "entry_url": "https://en.wiktionary.org/wiki/{w}#Spanish",
-  "licence": "CC BY-SA"
+  "licence": "CC BY-SA",
+  "topics": "dict/es-en.topics.json",
+  "relations": "dict/es-en.rel.json"
  },
  {
   "id": "es-es",
@@ -23,7 +25,9 @@
   "source": "Wikcionario",
   "source_url": "https://es.wiktionary.org/wiki/Wikcionario:Portada",
   "entry_url": "https://es.wiktionary.org/wiki/{w}#Español",
-  "licence": "CC BY-SA"
+  "licence": "CC BY-SA",
+  "topics": "dict/es-es.topics.json",
+  "relations": "dict/es-es.rel.json"
  },
  {
   "id": "en-en",
@@ -36,7 +40,9 @@
   "source": "English Wiktionary",
   "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
   "entry_url": "https://en.wiktionary.org/wiki/{w}#English",
-  "licence": "CC BY-SA"
+  "licence": "CC BY-SA",
+  "topics": "dict/en-en.topics.json",
+  "relations": "dict/en-en.rel.json"
  },
  {
   "id": "en-es",
@@ -49,7 +55,9 @@
   "source": "Wikcionario",
   "source_url": "https://es.wiktionary.org/wiki/Wikcionario:Portada",
   "entry_url": "https://es.wiktionary.org/wiki/{w}#Inglés",
-  "licence": "CC BY-SA"
+  "licence": "CC BY-SA",
+  "topics": "dict/en-es.topics.json",
+  "relations": "dict/en-es.rel.json"
  },
  {
   "id": "fr-en",
@@ -62,7 +70,9 @@
   "source": "English Wiktionary",
   "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
   "entry_url": "https://en.wiktionary.org/wiki/{w}#French",
-  "licence": "CC BY-SA"
+  "licence": "CC BY-SA",
+  "topics": "dict/fr-en.topics.json",
+  "relations": "dict/fr-en.rel.json"
  },
  {
   "id": "de-en",
@@ -75,6 +85,8 @@
   "source": "English Wiktionary",
   "source_url": "https://en.wiktionary.org/wiki/Wiktionary:Main_Page",
   "entry_url": "https://en.wiktionary.org/wiki/{w}#German",
-  "licence": "CC BY-SA"
+  "licence": "CC BY-SA",
+  "topics": "dict/de-en.topics.json",
+  "relations": "dict/de-en.rel.json"
  }
 ]

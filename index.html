@@ -59,9 +59,33 @@ body {
   margin: 0; font-family: var(--font-old); font-weight: 400; font-size: 21px; line-height: 1.1;
   letter-spacing: .02em;
 }
-#dictwrap { display: block; margin-top: 3px; white-space: nowrap; }
-#dictwrap::after { content: "▾"; color: var(--rubric); font-size: 12px; margin-left: 3px; pointer-events: none; }
-#dict {
+#dictwrap, #topicwrap { display: block; margin-top: 3px; white-space: nowrap; }
+#topicwrap[hidden], #focus-x[hidden] { display: none; }
+#topicwrap { display: inline-block; }
+#focus-x { font: 18px/1 var(--font-text); color: var(--rubric); background: none; border: 0; cursor: pointer; padding: 0 2px 0 10px; vertical-align: 1px; }
+#dictwrap::after, #topicwrap::after { content: "▾"; color: var(--rubric); font-size: 12px; margin-left: 3px; pointer-events: none; }
+.opts button:disabled { opacity: .4; cursor: default; }
+#topicwrap #topic { max-width: min(320px, calc(100vw - 132px)); }
+#path { left: 12px; top: 116px; width: min(360px, calc(100vw - 24px)); padding: 8px 10px 9px; z-index: 3; font-size: 15px; }
+#path[hidden], #caption[hidden] { display: none; }
+#path form { display: flex; gap: 6px; align-items: center; }
+#path input { flex: 1; min-width: 0; font: italic 17px/1.2 var(--font-text); color: var(--ink); background: none; border: 0; border-radius: 0;
+  border-bottom: 1px solid rgba(138,44,26,.35); padding: 2px 0; }
+#path input:focus { outline: none; border-bottom-color: var(--rubric); }
+#path .arrow { color: var(--rubric); }
+#path button { font: 15px var(--font-text); color: var(--rubric); background: none; border: 0; cursor: pointer; padding: 4px 6px; }
+#path ol { margin: 6px 0 0; padding-left: 22px; max-height: 38vh; overflow-y: auto; }
+#path ol:empty { display: none; }
+#path li { cursor: pointer; margin: 3px 0; color: var(--ink-soft); font-size: 15px; }
+#path li::marker { color: var(--rubric); }
+#path li.on { color: var(--ink); }
+#path li b, #caption b { font-family: var(--font-old); font-weight: 400; color: var(--rubric); }
+#path .note { list-style: none; margin-left: -22px; font-style: italic; cursor: default; }
+#caption { left: 50%; transform: translateX(-50%); bottom: 56px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 9px 14px;
+  font-size: 16px; line-height: 1.38; z-index: 2; }
+#caption b { font-size: 1.08em; }
+#caption i { color: var(--ink-soft); }
+#dict, #topic {
   font: italic 14px/1.2 var(--font-text); color: var(--rubric); background: none; border: 0; border-radius: 0;
   border-bottom: 1px solid rgba(138,44,26,.35); padding: 0 0 1px; margin: 0; max-width: calc(100% - 14px);
   cursor: pointer; -webkit-appearance: none; appearance: none;
@@ -77,13 +101,15 @@ body {
 #opts2 { top: 99px; right: 12px; padding: 3px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 #opts2 .pair { display: flex; gap: 2px; }
 #opts2 .byline { margin: 5px 9px 4px; font: italic 13px/1.2 var(--font-text); color: var(--ink-soft); letter-spacing: .01em; }
-#tune-btn { padding: 6px 7px; color: var(--rubric); font-style: normal; }
-#tune-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
+#tune-btn, #lens-tune, #zoom-tune { padding: 6px 7px; color: var(--rubric); font-style: normal; }
+#tune-btn[aria-expanded="true"], #lens-tune[aria-expanded="true"], #zoom-tune[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
 /* Sound tuning: a paper label of small sliders, each showing its real value. */
 #tune { right: 12px; width: 300px; padding: 0; z-index: 3; display: flex; overflow: hidden; font-size: 13px; color: var(--ink-soft); }
 #tune-scroll { flex: 1; min-width: 0; overflow-y: auto; padding: 10px 12px 10px 10px; }
 /* A finger-wide rail down the left edge: touching or dragging it scrolls the panel, so scrolling never
    catches a slider. The red thumb shows where in the panel you are. */
+#tune[data-mode="lens"] .sec:not([data-sec="lens"]), #tune[data-mode="zoom"] .sec:not([data-sec="zoom"]),
+#tune[data-mode="sound"] .sec:not([data-sec="sound"]), #tune:not([data-mode="sound"]) .tune-actions { display: none; }
 #tune-rail { flex: none; width: 32px; position: relative; touch-action: none; cursor: ns-resize;
   background: rgba(42,31,22,.05); border-right: 1px solid rgba(42,31,22,.14); }
 /* On touch screens a slider is moved only by sliding sideways: swiping up or down over the panel scrolls it,
@@ -117,7 +143,7 @@ body {
 
 #zoom[hidden] { display: none; }
 #zoom {
-  right: 12px; top: 50%; transform: translateY(-50%);
+  left: 12px; top: 50%; transform: translateY(-50%);
   width: 30px; height: 190px; padding: 0; touch-action: none; cursor: ns-resize;
 }
 #zoom::before { content: ""; position: absolute; left: 50%; top: 16px; bottom: 16px; width: 1px; background: rgba(42,31,22,.45); }
@@ -150,6 +176,7 @@ body {
 #card .more { font-size: 15px; font-style: italic; color: var(--ink-soft); margin: 2px 0 0; }
 #card footer { margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(42,31,22,.2); font-size: 14px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 14px; }
 #card footer a { color: var(--rubric); }
+#card .cardlink { font: inherit; color: var(--rubric); background: none; border: 0; padding: 0; cursor: pointer; }
 #close {
   position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%;
   font: 22px/1 var(--font-text); color: var(--ink-soft); background: none; border: 1px solid rgba(42,31,22,.25); cursor: pointer;
@@ -216,6 +243,7 @@ body.intro #masthead, body.intro #modes, body.intro #opts, body.intro #opts2, bo
 <header id="masthead" class="label">
   <h1>Dictionarium</h1>
   <label id="dictwrap"><select id="dict" aria-label="Dictionary"></select></label>
+  <label id="topicwrap" hidden><select id="topic" aria-label="Topic"></select></label><button type="button" id="focus-x" hidden aria-label="Back" title="Back">×</button>
 </header>
 
 <button id="menu" class="label" type="button" aria-label="Settings" aria-expanded="false"><i></i></button>
@@ -226,14 +254,17 @@ body.intro #masthead, body.intro #modes, body.intro #opts, body.intro #opts2, bo
 </div>
 
 <div id="opts" class="label opts" role="group" aria-label="Display options">
+  <button type="button" id="opt-path" aria-pressed="false" title="The path between two words, through links the dictionary states">Path</button>
+  <button type="button" id="opt-move" aria-pressed="true" hidden title="In a topic or a word's related words: drag the words themselves; they nudge each other out of the way">Move words</button>
+  <button type="button" id="opt-topics" aria-pressed="false" title="One topic at a time instead of the alphabet: its words gathered from Wiktionary's own topic categories">Topics</button>
   <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
   <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
   <button type="button" id="opt-slider" aria-pressed="true">Zoom slider</button>
 </div>
 <div id="opts2" class="label opts">
   <button type="button" id="opt-coarse" aria-pressed="true">Offensive words</button>
-  <button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button>
-  <button type="button" id="opt-together" aria-pressed="false" title="A letter's words turn into definitions all at once. Off: each word turns when its own definition is large enough to read.">Turn together</button>
+  <span class="pair"><button type="button" id="lens-tune" aria-expanded="false" aria-controls="tune" title="Lens settings">▾</button><button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button></span>
+  <span class="pair"><button type="button" id="zoom-tune" aria-expanded="false" aria-controls="tune" title="Zoom settings: when and how words turn into their definitions">▾</button><button type="button" id="opt-together" aria-pressed="false" title="A letter's words turn into definitions all at once. Off: each word turns when its own definition is large enough to read.">Turn together</button></span>
   <span class="pair"><button type="button" id="tune-btn" aria-expanded="false" aria-controls="tune" title="Settings: sound, zoom turning and the opening glow">▾</button><button type="button" id="opt-sound" aria-pressed="false" title="Notes as words turn into their entries while zooming">Sound</button></span>
   <p class="byline">by Sam Friedman</p>
 </div>
@@ -254,6 +285,13 @@ body.intro #masthead, body.intro #modes, body.intro #opts, body.intro #opts2, bo
   <button id="close" type="button" aria-label="Close definition">×</button>
   <div id="card-body"></div>
 </aside>
+
+<div id="path" class="label" hidden>
+  <form id="path-form" autocomplete="off"><input id="path-a" list="path-words" placeholder="from" aria-label="From word" spellcheck="false"><span class="arrow">→</span><input id="path-b" list="path-words" placeholder="to" aria-label="To word" spellcheck="false"><button type="submit">Find</button><button type="button" id="path-x" aria-label="Close the path">×</button></form>
+  <ol id="path-steps"></ol>
+</div>
+<datalist id="path-words"></datalist>
+<div id="caption" class="label" hidden aria-live="polite"></div>
 
 <div id="status" hidden></div>
 
@@ -291,7 +329,17 @@ const LABELS = {
     genderLong: { m: 'masculine', f: 'feminine', n: 'neuter', mf: 'masculine or feminine', mfbysense: 'masculine or feminine', 'm-p': 'masculine plural', 'f-p': 'feminine plural', 'n-p': 'neuter plural' },
     more: (n, src) => `and ${n} more ${n === 1 ? 'sense' : 'senses'} in ${src}`,
     rank: r => `No. ${r.toLocaleString('en')} by frequency`,
-    full: src => `Full entry on ${src}`
+    full: src => `Full entry on ${src}`,
+    // links between words. W(x) marks a word; each sentence says only what the source states
+    what: { syn: 'a synonym', ant: 'an opposite', hyper: 'a broader term', hypo: 'a narrower term', coord: 'a term of the same kind', rel: 'a related term' },
+    short: { syn: 'synonym', ant: 'opposite', hyper: 'broader', hypo: 'narrower', coord: 'same kind', rel: 'related', use: 'in its definition', usedBy: 'used in its definition', topic: 'topic' },
+    listed: (src, lister, listed, what) => [src + ' lists ', W(listed), ` as ${what} of `, W(lister), '.'],
+    uses: (user, used) => ['The definition of ', W(user), ' uses the word ', W(used), ': '],
+    both: (a, b, t) => [W(a), ' and ', W(b), ' are both in the topic ', T(t), '.'],
+    start: (a, b, n) => ['From ', W(a), ' to ', W(b), `: ${n} ${n === 1 ? 'step' : 'steps'}.`],
+    steps: n => `${n} ${n === 1 ? 'step' : 'steps'}`,
+    group: { syn: 'Synonyms', ant: 'Opposites', hyper: 'Broader terms', hypo: 'Narrower terms', coord: 'Of the same kind', rel: 'Related terms', use: 'In its definition', usedBy: 'Defined with it', topic: 'Topic' },
+    related: 'Related words'
   },
   es: {
     pos: { n: 's.', v: 'v.', adj: 'adj.', adv: 'adv.', prep: 'prep.', pron: 'pron.', conj: 'conj.', determiner: 'det.', num: 'num.', interj: 'interj.', art: 'art.' },
@@ -300,10 +348,20 @@ const LABELS = {
     genderLong: { m: 'masculino', f: 'femenino', n: 'neutro', mf: 'masculino y femenino', mfbysense: 'masculino y femenino', 'm-p': 'masculino plural', 'f-p': 'femenino plural', 'n-p': 'neutro plural' },
     more: (n, src) => `y ${n} ${n === 1 ? 'acepción' : 'acepciones'} más en ${src}`,
     rank: r => `N.º ${r.toLocaleString('es')} por frecuencia`,
-    full: src => `Entrada completa en ${src}`
+    full: src => `Entrada completa en ${src}`,
+    what: { syn: 'sinónimo', ant: 'antónimo', hyper: 'hiperónimo', hypo: 'hipónimo', coord: 'término coordinado', rel: 'término relacionado' },
+    short: { syn: 'sinónimo', ant: 'antónimo', hyper: 'hiperónimo', hypo: 'hipónimo', coord: 'coordinado', rel: 'relacionado', use: 'en su definición', usedBy: 'la usa en su definición', topic: 'categoría' },
+    listed: (src, lister, listed, what) => [src + ' da ', W(listed), ` como ${what} de `, W(lister), '.'],
+    uses: (user, used) => ['La definición de ', W(user), ' usa la palabra ', W(used), ': '],
+    both: (a, b, t) => [W(a), ' y ', W(b), ' están en la misma categoría: ', T(t), '.'],
+    start: (a, b, n) => ['De ', W(a), ' a ', W(b), `: ${n} ${n === 1 ? 'paso' : 'pasos'}.`],
+    steps: n => `${n} ${n === 1 ? 'paso' : 'pasos'}`,
+    group: { syn: 'Sinónimos', ant: 'Antónimos', hyper: 'Hiperónimos', hypo: 'Hipónimos', coord: 'Términos coordinados', rel: 'Términos relacionados', use: 'En su definición', usedBy: 'La usan en su definición', topic: 'Categoría' },
+    related: 'Palabras relacionadas'
   }
 };
 let LBL = LABELS.en;
+const W = w => ({ w }), T = t => ({ t });                // a word, a topic name: written apart from the sentence around them
 
 /* ---------- arrangements ----------
    An arrangement decides, inside one region, the reading order of the words and how much
@@ -358,6 +416,18 @@ try { coarse = localStorage.getItem('dictionarium.coarse') !== '0'; } catch (e) 
 let together = false;
 try { together = localStorage.getItem('dictionarium.together') === '1'; } catch (e) {}
 try { endless = localStorage.getItem('dictionarium.endless') !== '0'; } catch (e) {}
+let endlessPref = endless;                           // the Endless choice; Topics sets it aside while it is on
+/* Topics: instead of the alphabet, one topic at a time, chosen in the picker under the dictionary's name. Its words
+   are those Wiktionary itself files under that topic category (dict/<id>.topics.json, made by
+   scripts/build_wikt.py topics), packed into a round field with the topic's name above it. */
+let topicMode = false, topicName = '', TOPICS = null;
+try { topicMode = localStorage.getItem('dictionarium.topics') === '1'; } catch (e) {}
+const DEFAULT_TOPIC = { 'es-es': 'Colores', 'en-es': 'Colores', 'es-en': 'Colors', 'en-en': 'Colors', 'fr-en': 'Colors', 'de-en': 'Colors' };   // until Sam chooses
+function topicsOn() { return topicMode && !!TOPICS; }
+let focus = null;                                    // a word's related words, when open: see focusOn
+let path = null;                                     // the path between two words, when shown: see pathFind
+function single() { return !!path || !!focus || topicsOn(); }  // one field on the sheet instead of the alphabet
+const ARRIVE = 650, ARRIVE_SPREAD = 750;             // a topic's words come in: ms for each word, ms from the centre to the rim
 let drawN = 0, wasSettled = true;                    // for hearing which words changed since the last drawing
 
 /* ---------- small helpers ---------- */
@@ -411,9 +481,11 @@ function makeMottle() {
 }
 
 /* ---------- letter masks ---------- */
+let fieldMask = null;                                    // a topic's shape: one round field, made once
 function buildMask(ch) {
   const c = document.createElement('canvas'); c.width = MW; c.height = MH;
   const g = c.getContext('2d', { willReadFrequently: true });
+  if (ch == null) { g.fillStyle = C.ink; g.beginPath(); g.ellipse(MW / 2, MH / 2, MW * 0.48, MH * 0.47, 0, 0, Math.PI * 2); g.fill(); return maskOf(c, g); }
   g.font = `400px ${MASK_FONT}`;
   let m = g.measureText(ch);
   const k = Math.min(MW * 0.95 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight),
@@ -423,6 +495,9 @@ function buildMask(ch) {
   const bw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, bh = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
   g.fillStyle = C.ink;
   g.fillText(ch, (MW - bw) / 2 + m.actualBoundingBoxLeft, (MH - bh) / 2 + m.actualBoundingBoxAscent);
+  return maskOf(c, g);
+}
+function maskOf(c, g) {
   const d = g.getImageData(0, 0, MW, MH).data;
   const runs = new Array(MH), sat = new Int32Array((MW + 1) * (MH + 1));
   for (let y = 0; y < MH; y++) {
@@ -531,7 +606,8 @@ function pack(region, id) {
     return slots;
   }
 
-  let lo = 2.5, hi = MH / 1.5, best = attempt(lo, false);
+  // In a single field (a topic, a word's kin) a few words would otherwise grow huge: no word taller than a 14th of it.
+  let lo = 2.5, hi = region.title ? MH / 14 : MH / 1.5, best = attempt(lo, false);
   for (let i = 0; i < 20 && best; i++) {
     const mid = (lo + hi) / 2, r = attempt(mid, false);
     if (r) { best = r; lo = mid; } else hi = mid;
@@ -633,11 +709,14 @@ function turnK() { return 1 + (vh / vw - 1) * TURN.shape; }   // horizontal dist
    r' = r (1 + A e^(-(r/R)^2)) stays in order (no overlaps) for A below about 2.2. To keep words from overlapping,
    a word is grown by the lesser of the sideways and outward stretch, so just outside the magnified middle words
    are a little smaller than plain: the rim of the glass. Taps are read on the plain, unmagnified sheet. */
-const LENS_DEFAULTS = { on: false, strength: 0.5, size: 0.3 }, LENS = { ...LENS_DEFAULTS };
+/* "One word at a time" (a switch in the lens settings): instead, only the word nearest the centre of the screen is
+   lifted out, a little larger on its own slip of paper, and settles back as the next one comes to the centre. */
+const LENS_DEFAULTS = { on: false, strength: 0.5, size: 0.3, one: false }, LENS = { ...LENS_DEFAULTS };
+let popCur = null; const popSet = new Set();             // the word lifted now, and those still rising or settling
 try { Object.assign(LENS, JSON.parse(localStorage.getItem('dictionarium.lens') || '{}')); } catch (e) {}
 const setLens = (k, v) => { LENS[k] = v; dirty = true; try { localStorage.setItem('dictionarium.lens', JSON.stringify(LENS)); } catch (e) {} };
 function lensNow(s) {                                   // { A: strength now, R: radius in px }, for this drawing
-  if (!LENS.on || intro || !ready) return null;
+  if (!LENS.on || LENS.one || intro || !ready) return null;
   const cell = cellAt(cam.x, cam.y); if (!cell) return null;
   const s0 = turnFrom(cell.r), s1 = s0 * TURN.spread;
   const A = Math.min(2, LENS.strength) * smooth(s0 * 0.5, s0, s) * (1 - smooth(s1, s1 * 1.6, s));
@@ -649,7 +728,12 @@ function lensMap(L, x, y) {                             // where a point moves t
 }
 function slotOf(w) {
   const b = w.L[layoutTo];
+  if (w.mx || w.my) { const a = tween >= 1 ? b : slotTween(w); return { x: a.x + w.mx, y: a.y + w.my, w: a.w, h: a.h }; }   // moved by hand
   if (tween >= 1) return b;
+  return slotTween(w);
+}
+function slotTween(w) {
+  const b = w.L[layoutTo];
   const a = w.L[layoutFrom], t = tween * tween * (3 - 2 * tween);
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t };
 }
@@ -694,7 +778,7 @@ function entryFor(w, sl) {
 }
 
 /* ---------- camera ---------- */
-const insets = () => ({ top: 78, bottom: 44 });   // room for the masthead above and the credit below
+const insets = () => ({ top: single() ? 100 : 78, bottom: 44 });   // room for the masthead above (and its topic picker) and the credit below
 function measureView() {
   const r = canvas.getBoundingClientRect();
   vw = Math.max(1, r.width); vh = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -702,6 +786,11 @@ function measureView() {
   const ins = insets();
   fitSheet = Math.min(vw / WW, (vh - ins.top - ins.bottom) / WH);
   fitS = endless ? Math.max(vw / (N * PW), vh / (N * PH)) : fitSheet;   // endless: one whole alphabet along the longer side
+  // A topic of few words has big words: seen whole on a small screen they would already have turned into entries.
+  // It opens just short of the turn instead, so it is met as words, a little smaller on the page.
+  if (single() && regions.length === 1 && regions[0].wordH[layoutTo]) {
+    const r = regions[0]; fitS = Math.min(fitS, 0.9 * (together ? r.flip[layoutTo] : turnFrom(r)));
+  }
   minS = fitS * (endless ? 0.7 : 0.8);
   letterS = Math.min(vw / (CW + GAP * 1.4), (vh - ins.top - ins.bottom) / (CH + GAP));
   dirty = true;
@@ -726,7 +815,7 @@ function visibleCells(ox, oy, s) {
 }
 function shiftCam(dx, dy) { cam.x += dx; cam.y += dy; tex.x += dx * cam.s; tex.y += dy * cam.s; }   // the grain does not jump
 function bounds() {
-  if (endless) return { x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity };
+  if (endless || path) return { x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity };
   const hw = vw / 2 / cam.s, hh = vh / 2 / cam.s, slack = 70 / cam.s, ins = insets();
   const bx = WW + 2 * slack <= 2 * hw ? [WW / 2, WW / 2] : [hw - slack, WW - hw + slack];
   const top = ins.top / cam.s, bot = ins.bottom / cam.s;
@@ -740,10 +829,15 @@ function zoomAbout(px, py, factor) {
   cam.s = ns; cam.x = wx - (px - vw / 2) / ns; cam.y = wy - (py - vh / 2) / ns; dirty = true;
 }
 let anim = null;
-function animTo(t, dur = 620) {
+function animTo(t, dur = 620, next = null) {           // next: called when the camera arrives
   t.s = clamp(t.s, minS, maxS); zv = 0;
-  if (REDUCED || dur <= 0) { cam.x = t.x; cam.y = t.y; cam.s = t.s; anim = null; dirty = true; return; }
-  anim = { from: { ...cam }, to: t, t0: performance.now(), dur };
+  if (REDUCED || dur <= 0) { cam.x = t.x; cam.y = t.y; cam.s = t.s; anim = null; dirty = true; if (next) next(); return; }
+  anim = { from: { ...cam }, to: t, t0: performance.now(), dur, next };
+}
+function flyTo(x, y, s, done) {                          // a long way: rise to see both ends, then come down
+  const d = Math.hypot(x - cam.x, y - cam.y), low = Math.min(cam.s, s), mid = Math.min(low, Math.min(vw, vh) * 0.75 / Math.max(d, 1));
+  if (mid < low * 0.8) animTo({ x: (cam.x + x) / 2, y: (cam.y + y) / 2, s: mid }, 750, () => animTo({ x, y, s }, 900, done));
+  else animTo({ x, y, s }, 900, done);
 }
 const vel = { x: 0, y: 0 };
 /* Zoom glide: a wheel, trackpad or pinch zoom keeps rolling for a moment after it is let go, the way a
@@ -771,7 +865,7 @@ function draw() {
       ctx.save(); ctx.translate(tx, ty); ctx.fillStyle = pat; ctx.fillRect(-tx - size, -ty - size, vw + 2 * size, vh + 2 * size); ctx.restore();
     }
   };
-  if (endless) { ctx.fillStyle = C.paper; ctx.fillRect(0, 0, vw, vh); surface(); } else {
+  if (endless || path) { ctx.fillStyle = C.paper; ctx.fillRect(0, 0, vw, vh); surface(); } else {   // the endless plane, or a path's
   const sw = WW * s, sh = WH * s;
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 10;
@@ -793,6 +887,7 @@ function draw() {
   const setUntil = performance.now() + 5, queue = new Map();
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
   if (intro && intro.glow > 0) drawGlow(g, ox, oy, s);
+
   if (intro && intro.touches.length) {                // touched letters: embers, behind the words like the A's glow
     const now = performance.now();
     intro.touches = intro.touches.filter(T => now - T.t < GLOW_LIFE);
@@ -802,19 +897,53 @@ function draw() {
   const deep = smooth(fitSheet * 1.2, letterS * 2.2, s);
   const settled = tween >= 1, audible = settled && wasSettled && !intro;
   let shownWords = 0, turnedWords = 0;               // how far through the turning the view is, for the sound
-  const lens = lensNow(s);
+  const lens = lensNow(s), now = performance.now();
+  const oneLens = LENS.on && LENS.one && !intro && ready, popBest = { d: Infinity, w: null, key: '' }, late = [];
+  const goldInk = g.createLinearGradient(0, 0, vw, vh);   // a path's own words: burnished gold, dark enough to read on the paper
+  goldInk.addColorStop(0, '#a36c24'); goldInk.addColorStop(0.45, '#7f5218'); goldInk.addColorStop(0.7, '#b07a30'); goldInk.addColorStop(1, '#6f4614');
+  const away = flyAway ? smooth(0, AWAY, now - flyAway.t0) : 0;   // the other words flying off, before a word's kin come in
+  if (flyAway) dirty = true;
   drawN++;
   let lastFont = '';
   g.textBaseline = 'alphabetic';
   for (const cell of visibleCells(ox, oy, s)) {
     const r = cell.r, dx = cell.dx, dy = cell.dy;
     const rx = ox + (r.x + dx) * s, ry = oy + (r.y + dy) * s, rw = CW * s, rh = CH * s;
-    if (rx > vw || ry > vh || rx + rw < 0 || ry + rh < 0) continue;
-    const ca = intro ? introAlpha(cell) : 1;          // the opening shows one row at first
+    if (r.born && now - r.born > (r.arriveEnd || ARRIVE + ARRIVE_SPREAD * 1.3)) r.born = 0;
+    const ra = r.plane ? 1 : r.born ? smooth(0, ARRIVE + ARRIVE_SPREAD, now - r.born) : 1;   // the whole topic, coming in
+    if (r.born) dirty = true;
+    if (r.title && r.titleFs * s > 4) {               // a topic's name (or the word whose kin these are), above its field
+      g.globalAlpha = ra; g.fillStyle = C.rubric; g.textAlign = 'center';
+      g.font = `${r.sub ? '' : 'italic '}${(r.titleFs * s).toFixed(1)}px ${WORD_FONT}`; lastFont = '';
+      g.fillText(r.title, rx + rw / 2, ry - (r.sub ? 100 : 70) * s);
+      if (r.sub) { g.fillStyle = C.inkSoft; g.font = `italic ${(52 * s).toFixed(1)}px ${TEXT_FONT}`; g.fillText(r.sub, rx + rw / 2, ry - 30 * s); }
+    }
+    if (r.thread) {                                   // a path: faint ink threads to each word's own kin; the path itself in gold
+      const c = w => { const q = slotOf(w); return [ox + (q.x + q.w / 2) * s, oy + (q.y + q.h / 2) * s]; };
+      g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = C.ink; g.globalAlpha = 0.14 * ra; g.lineWidth = 1; g.beginPath();
+      const shown = w => !r.born || now - r.born > w.arr;   // on a path's plane each word arrives in turn, and its threads with it
+      for (const [a, b] of r.links) if (shown(a)) { const [x1, y1] = c(a), [x2, y2] = c(b); g.moveTo(x1, y1); g.lineTo(x2, y2); }
+      g.stroke();
+      const line = () => { g.beginPath(); r.thread.forEach((w, i) => { if (!shown(w)) return; const [x1, y1] = c(w); if (i) g.lineTo(x1, y1); else g.moveTo(x1, y1); }); g.stroke(); };
+      r.thread.forEach((w, i) => {                    // a warm halo under each of the path's words, breathing like the opening's embers
+        if (!shown(w)) return;
+        const q = slotOf(w), [X, Y] = c(w), R = Math.max(q.w, q.h * 2.2) * s * 0.75, gr = g.createRadialGradient(X, Y, R * 0.08, X, Y, R);
+        gr.addColorStop(0, 'rgba(226,170,80,.6)'); gr.addColorStop(0.5, 'rgba(200,134,56,.24)'); gr.addColorStop(1, 'rgba(170,104,40,0)');
+        g.globalAlpha = ra * (0.82 + 0.18 * Math.sin(now / 420 + i * 2.39)); g.fillStyle = gr; g.fillRect(X - R, Y - R, 2 * R, 2 * R);
+      });
+      g.shadowColor = 'rgba(240,190,100,.9)'; g.shadowBlur = 16;
+      g.strokeStyle = '#e6bd6e'; g.globalAlpha = 0.4 * ra; g.lineWidth = Math.max(5, 34 * s); line();   // the glow around the band
+      const lg = g.createLinearGradient(rx, ry, rx + rw, ry + rh);
+      lg.addColorStop(0, '#ebc87e'); lg.addColorStop(0.42, '#b67e38'); lg.addColorStop(0.68, '#e6bd6e'); lg.addColorStop(1, '#94601f');
+      g.shadowBlur = 6; g.strokeStyle = lg; g.globalAlpha = 0.95 * ra; g.lineWidth = Math.max(1.8, 11 * s); line();   // the burnished band
+      g.restore(); dirty = true;                      // it shimmers
+    }
+    if (!r.plane && (rx > vw || ry > vh || rx + rw < 0 || ry + rh < 0)) continue;
+    const ca = (intro ? introAlpha(cell) : 1) * ra * (1 - away);   // the opening shows one row at first
     if (ca < 0.01) continue;
     const small = rw * dpr < MW / 3;
-    if (shade) { g.globalAlpha = (0.2 - 0.14 * deep) * ca; g.drawImage(small ? r.mask.small || (r.mask.small = quarter(r.mask.img)) : r.mask.img, rx, ry, rw, rh); }
-    if (rw < FAR_PX && Math.max(r.maxH[layoutFrom], r.maxH[layoutTo]) * s * 0.8 < 3.6) {
+    if (shade && !r.plane) { g.globalAlpha = (0.2 - 0.14 * deep) * ca; g.drawImage(small ? r.mask.small || (r.mask.small = quarter(r.mask.img)) : r.mask.img, rx, ry, rw, rh); }
+    if (!r.plane && rw < FAR_PX && Math.max(r.maxH[layoutFrom], r.maxH[layoutTo]) * s * 0.8 < 3.6) {
       const a = (0.5 + 0.4 * (1 - smooth(30, FAR_PX, rw))) * ca;   // marks thicken with distance
       if (settled || rw < 16) {
         const t = tween * tween * (3 - 2 * tween);
@@ -849,13 +978,28 @@ function draw() {
       const sl = slotOf(w);
       let x = ox + (sl.x + dx) * s, y = oy + (sl.y + dy) * s, ww = sl.w * s, hh = sl.h * s, lm = 1;
       if (x > vw || y > vh || x + ww < 0 || y + hh < 0) continue;
+      // A topic's words come in from the centre of its field outwards, each fading up from the paper.
+      const wa = r.born && w.arr !== undefined ? smooth(0, ARRIVE, now - r.born - w.arr) : r.born ? smooth(0, ARRIVE, now - r.born - ARRIVE_SPREAD * Math.min(1, Math.hypot(sl.x + sl.w / 2 - r.x - CW / 2, (sl.y + sl.h / 2 - r.y - CH / 2) * CW / CH) / (CW / 2))) : 1;
+      let wca = intro ? ca : wa;                      // this word's share of the light
+      if (away && w !== flyAway.w) {                  // pushed out from the chosen word, fading as they go
+        const f = away * away * 2.4; x += (x + ww / 2 - flyAway.x) * f; y += (y + hh / 2 - flyAway.y) * f; wca *= 1 - away;
+      }
       const off = together ? 0 : Math.hypot((x + ww / 2 - vw / 2) * tk, y + hh / 2 - vh / 2);   // distance from the centre of the screen
       if (lens) {                                       // the lens moves and grows the word's box about the centre of the screen
         const L = lensMap(lens, x + ww / 2, y + hh / 2); lm = L.m;
         ww *= lm; hh *= lm; x = L.x - ww / 2; y = L.y - hh / 2;
       }
+      const ckey = dx + ',' + dy;                     // which copy of the word (the endless plane has many)
+      if (oneLens) {                                  // one word at a time: the nearest readable word to the centre
+        const dc = Math.hypot(x + ww / 2 - vw / 2, y + hh / 2 - vh / 2);
+        if (hh * 0.8 >= 7 && dc < popBest.d) { popBest.d = dc; popBest.w = w; popBest.key = ckey; }
+        if (w.pop > 0.003 && w.popKey === ckey) {
+          const k = w.pop * w.pop * (3 - 2 * w.pop), m = 1 + 0.75 * LENS.strength * k, cx = x + ww / 2, cy = y + hh / 2;
+          ww *= m; hh *= m; x = cx - ww / 2; y = cy - hh / 2; lm *= m;
+        }
+      }
       const px = hh * 0.8;
-      if (px < 3.6) { g.globalAlpha = 0.5 * ca; g.fillRect(x + ww * 0.07, y + hh * 0.34, ww * 0.86, Math.max(0.6, hh * 0.36)); w.st = 0; w.seen = drawN; continue; }
+      if (px < 3.6) { g.globalAlpha = 0.5 * wca; g.fillRect(x + ww * 0.07, y + hh * 0.34, ww * 0.86, Math.max(0.6, hh * 0.36)); w.st = 0; w.seen = drawN; continue; }
       // An entry is set (laid out) once. Only a few are set per frame; a word waits as itself until its turn.
       // One by one: a word's entry is set once its estimated type size nears readable, and the word
       // turns when its own entry is 6 px. Short entries turn first, so the turn spreads out both ways.
@@ -867,16 +1011,19 @@ function draw() {
         // the circle has passed well beyond turns regardless, so no stragglers are left among the turned words.
         if (!together) show = !!entry && off <= tr && (entry.d * s * lm >= TURN.floor || off < tr - TURN_EDGE * Math.min(vw, vh));
       }
-      if (ca < 1) show = false;
+      if (wca < 1) show = false;
       const st = show && entry ? 2 : 1;
       if (st !== w.st) { if (audible && w.st && w.seen === drawN - 1) Sound.flip(st === 2, x + ww / 2, y + hh / 2); w.st = st; }
       w.seen = drawN; shownWords++; if (st === 2) turnedWords++;
       if (!show || !entry) {
-        g.globalAlpha = (w === openWord ? 1 : 0.92) * ca;
+        const gold = !!(r.thread && path && path.set.has(w)), lit = w === openWord;
+        g.globalAlpha = (lit || gold ? 1 : 0.92) * wca;
         const f = `${px.toFixed(1)}px ${WORD_FONT}`;
         if (f !== lastFont) { g.font = f; lastFont = f; }
-        g.fillStyle = w === openWord ? C.rubric : C.ink;
+        g.fillStyle = gold ? goldInk : lit ? C.rubric : C.ink;
+        if (gold) { g.shadowColor = 'rgba(246,206,124,.95)'; g.shadowBlur = Math.min(26, hh * 0.45); }   // gilded, glowing
         g.fillText(w.w, x + ww / 2, y + hh * 0.74);
+        if (gold) { g.shadowBlur = 0; g.shadowColor = 'transparent'; }
       } else {
         /* Entries are not written here but queued, grouped by type size, style and colour, and written
            together below. Each entry is fitted to its own box, so written one at a time every entry
@@ -900,6 +1047,23 @@ function draw() {
         }
 
       }
+      if (oneLens && w.pop > 0.02 && w.popKey === ckey) {   // drawn again at the end, on its slip of paper, over its neighbours
+        const X = x, Y = y, WW = ww, HH = hh, M = s * lm, E = show && entry ? entry : null, A = wca, pop = w.pop;
+        late.push(() => {
+          const pad = Math.min(HH, 40) * 0.22;
+          g.save(); g.globalAlpha = Math.min(1, pop * 1.5) * A; g.shadowColor = 'rgba(40,24,10,.3)'; g.shadowBlur = 16 * pop; g.shadowOffsetY = 4 * pop;
+          g.fillStyle = C.paper; g.beginPath(); g.roundRect(X - pad, Y - pad * 0.5, WW + 2 * pad, HH + pad, pad); g.fill(); g.restore();
+          g.globalAlpha = A; g.textAlign = 'center';
+          const lit = w === openWord;
+          if (!E) { g.font = `${(HH * 0.8).toFixed(1)}px ${WORD_FONT}`; g.fillStyle = lit ? C.rubric : C.ink; g.fillText(w.w, X + WW / 2, Y + HH * 0.74); return; }
+          const d = E.d * M, lh = d * 1.16, x0 = X + WW * 0.04, y0 = Y + (HH - E.lines.length * lh) / 2;
+          E.lines.forEach((line, li) => { for (const t of line) {
+            g.font = (t.s === 'b' ? '600 ' : t.s === 'i' ? 'italic 400 ' : '400 ') + d.toFixed(2) + 'px ' + TEXT_FONT;
+            g.fillStyle = t.c === 'rubric' ? C.rubric : t.c === 'soft' ? C.inkSoft : C.ink;
+            g.fillText(t.t, x0 + t.x * M + t.w * M / 2, y0 + (li + 0.78) * lh);
+          } });
+        });
+      }
     }
   }
   g.globalAlpha = 1; g.textAlign = 'center';
@@ -907,6 +1071,11 @@ function draw() {
     g.font = (q.st === 'b' ? '600 ' : q.st === 'i' ? 'italic 400 ' : '400 ') + q.size + 'px ' + TEXT_FONT;
     g.fillStyle = q.c === 'rubric' ? C.rubric : q.c === 'soft' ? C.inkSoft : C.ink;
     for (let i = 0; i < q.ops.length; i += 3) g.fillText(q.ops[i], q.ops[i + 1], q.ops[i + 2]);
+  }
+  for (const f of late) f();
+  if (oneLens && (popBest.w !== popCur || (popCur && popCur.popKey !== popBest.key))) {
+    if (popCur && popBest.w === popCur) popSet.add(popCur);
+    popCur = popBest.w; if (popCur) { if (!popCur.pop) popCur.popKey = popBest.key; popSet.add(popCur); } dirty = true;
   }
   if (intro && intro.textA > 0.01) drawWelcome(g, ox, oy, s);
   if (moreToSet) dirty = true;
@@ -960,8 +1129,9 @@ sliderBtn.addEventListener('click', () => {
 
 const endlessBtn = document.getElementById('opt-endless');
 endlessBtn.setAttribute('aria-pressed', String(endless));
+function showEndless() { endlessBtn.setAttribute('aria-pressed', String(endless)); endlessBtn.disabled = single(); document.getElementById('opt-move').hidden = !single(); }
 function setEndless(on) {
-  if (on === endless || !ready) return;
+  if (on === endless || !ready || single()) return;
   anim = null; vel.x = vel.y = 0;
   if (on) {                                   // carry the letter being looked at across to its copy in the top row
     let near = regions[0], best = Infinity;
@@ -974,6 +1144,7 @@ function setEndless(on) {
   }
   measureView(); zoomAbout(vw / 2, vh / 2, 1);
   endlessBtn.setAttribute('aria-pressed', String(endless)); dirty = true;
+  endlessPref = endless;
   try { localStorage.setItem('dictionarium.endless', endless ? '1' : '0'); } catch (e) {}
 }
 endlessBtn.addEventListener('click', () => { setEndless(!endless); Sound.ui(endless ? 'on' : 'off'); });
@@ -1006,7 +1177,11 @@ function openCard(w) {
   const foot = el('footer');
   if (w.r > 0) foot.append(el('span', '', LBL.rank(w.r)));
   const a = el('a', '', LBL.full(dict.source)); a.href = dict.entry_url.replace('{w}', encodeURIComponent(w.w)); a.target = '_blank'; a.rel = 'noopener';
-  foot.append(a); cardBody.append(foot);
+  foot.append(a);
+  const kin = el('button', 'cardlink', '≈ ' + LBL.related); kin.type = 'button'; kin.addEventListener('click', () => kinFrom(w, vw / 2, vh / 2));
+  const from = el('button', 'cardlink', '→ Path'); from.type = 'button'; from.title = 'Find a path from this word';
+  from.addEventListener('click', () => { pathA.value = w.w; pathB.value = ''; closeCard(); showPath(true); });
+  foot.append(kin, from); cardBody.append(foot);
   if (card.hidden) Sound.ui('open');
   card.hidden = false; card.scrollTop = 0; dirty = true;
 }
@@ -1549,15 +1724,30 @@ canvas.addEventListener('pointerdown', e => {
   if (intro) { const p = local(e); introPress(p.x, p.y); return; }
   canvas.setPointerCapture(e.pointerId);
   const p = local(e); pts.set(e.pointerId, p); anim = null; vel.x = vel.y = 0; zv = 0;
+  if (path) clearTimeout(path.timer);
   const now = performance.now();
-  if (pts.size === 1) { tap = { x: p.x, y: p.y, t: now, moved: false }; samples = [{ x: p.x, y: p.y, t: now }]; canvas.classList.add('dragging'); }
-  else { tap = null; if (pts.size === 2) pinch = pinchState(); }
+  if (pts.size === 1) {
+    tap = { x: p.x, y: p.y, t: now, moved: false }; samples = [{ x: p.x, y: p.y, t: now }]; canvas.classList.add('dragging');
+    const w = single() && moveWords ? wordUnder(p.x, p.y) : null;
+    grab = w ? { w, id: e.pointerId, on: false, t: now } : null;   // held: picked up once the finger moves
+  }
+  else { tap = null; grab = null; if (pts.size === 2) pinch = pinchState(); }
 });
 canvas.addEventListener('pointermove', e => {
   const prev = pts.get(e.pointerId); if (!prev) return;
   const p = local(e); pts.set(e.pointerId, p);
   if (pts.size === 1) {
     if (tap && Math.hypot(p.x - tap.x, p.y - tap.y) > 8) tap.moved = true;
+    if (grab && grab.id === e.pointerId) {               // a word in hand: it follows the finger, the sheet stays
+      if (!grab.on && tap && tap.moved) { grab.on = true; moving.add(grab.w); }
+      if (grab.on) {
+        const now = performance.now(), dtm = Math.max(1, now - grab.t), w = grab.w;
+        const mx = (p.x - prev.x) / cam.s, my = (p.y - prev.y) / cam.s;
+        w.mx += mx; w.my += my; w.vx = clamp(mx / dtm, -MAXV, MAXV); w.vy = clamp(my / dtm, -MAXV, MAXV); grab.t = now; dirty = true;
+      }
+      return;
+    }
+    if (single() && !path && cam.s <= fitS * 1.03) return;   // a topic or a word's kin: the parchment stays put until zoomed in
     const b = bounds();
     cam.x -= (p.x - prev.x) / cam.s * (cam.x < b.x0 || cam.x > b.x1 ? 0.4 : 1);
     cam.y -= (p.y - prev.y) / cam.s * (cam.y < b.y0 || cam.y > b.y1 ? 0.4 : 1);
@@ -1577,10 +1767,23 @@ function release(e) {
   if (pts.size === 1) { const p = [...pts.values()][0]; samples = [{ x: p.x, y: p.y, t: now }]; pinch = null; tap = null; return; }
   if (pts.size) return;
   canvas.classList.remove('dragging'); pinch = null;
-  if (tap && !tap.moved && now - tap.t < 400 && e.type === 'pointerup') { handleTap(tap.x, tap.y); tap = null; return; }
+  if (grab && grab.on) {                                  // let go: it glides on at the speed it had
+    if (now - grab.t > 80) { grab.w.vx = grab.w.vy = 0; }
+    grab = null; tap = null; dirty = true; return;
+  }
+  grab = null;
+  if (tap && !tap.moved && now - tap.t < 400 && e.type === 'pointerup') {
+    // A double tap: the word under the first tap (the first tap may already have set the camera moving).
+    if (lastTap && lastTap.w && now - lastTap.t < 380 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 34) {
+      const first = lastTap; lastTap = null; tap = null; kinFrom(first.w, first.x, first.y); return;
+    }
+    const w = wordUnder(tap.x, tap.y);
+    lastTap = { t: now, x: tap.x, y: tap.y, w };
+    handleTap(tap.x, tap.y); tap = null; return;
+  }
   tap = null;
   const a = samples[0], z = samples[samples.length - 1];
-  if (a && z && z.t - a.t > 12 && now - z.t < 70) { vel.x = (z.x - a.x) / (z.t - a.t); vel.y = (z.y - a.y) / (z.t - a.t); }
+  if (a && z && z.t - a.t > 12 && now - z.t < 70 && !(single() && !path && cam.s <= fitS * 1.03)) { vel.x = (z.x - a.x) / (z.t - a.t); vel.y = (z.y - a.y) / (z.t - a.t); }
   dirty = true;
 }
 canvas.addEventListener('pointerup', release);
@@ -1592,6 +1795,11 @@ canvas.addEventListener('wheel', e => {
   zoomInput(p.x, p.y, Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.012 : 0.0018)), 'wheel');
 }, { passive: false });
 
+let lastTap = null;
+function wordUnder(px, py) {                              // the word under a point of the screen, if it is big enough to mean
+  const wx = cam.x + (px - vw / 2) / cam.s, wy = cam.y + (py - vh / 2) / cam.s, w = wordAt(cellAt(wx, wy), wx, wy);
+  return w && slotOf(w).h * 0.8 * cam.s >= 5 ? w : null;
+}
 function wordAt(cell, wx, wy) {
   if (!cell) return null;
   const lx = wx - cell.dx, ly = wy - cell.dy;
@@ -1619,7 +1827,7 @@ window.addEventListener('keydown', e => {
     else if ((e.key === 'Enter' || e.key === ' ') && intro.phase === 'wait') { e.preventDefault(); introPress(); }
     return;
   }
-  if (e.key === 'Escape') { closeCard(); return; }
+  if (e.key === 'Escape') { if (!card.hidden) closeCard(); else if (path) pathClose(); else if (focus) focusClose(); return; }
   if (e.target !== document.body && e.target !== canvas) return;
   const step = 90 / cam.s;
   if (e.key === 'ArrowLeft') cam.x -= step; else if (e.key === 'ArrowRight') cam.x += step;
@@ -1643,7 +1851,7 @@ function frame(now) {
     cam.s = anim.from.s * Math.pow(anim.to.s / anim.from.s, e);
     tex.x += anim.to.x * (cam.s - s0); tex.y += anim.to.y * (cam.s - s0);   // grain holds on the destination
     cam.x = anim.from.x + (anim.to.x - anim.from.x) * e; cam.y = anim.from.y + (anim.to.y - anim.from.y) * e;
-    if (k >= 1) anim = null; dirty = true;
+    if (k >= 1) { const nx = anim.next; anim = null; if (nx) nx(); } dirty = true;
   } else if (!pts.size) {
     if (Math.abs(vel.x) + Math.abs(vel.y) > 0.004) {               // the throw
       cam.x -= vel.x * dt / cam.s; cam.y -= vel.y * dt / cam.s;
@@ -1671,6 +1879,14 @@ function frame(now) {
     }
   }
   if (tween < 1) { tween = Math.min(1, tween + dt / 900); dirty = true; }
+  if (popSet.size) {                                       // the lifted word rises; the one before settles back
+    const f = 1 - Math.exp(-dt / 170);
+    for (const w of popSet) {
+      const t = w === popCur && LENS.on && LENS.one ? 1 : 0; w.pop = (w.pop || 0) + (t - (w.pop || 0)) * f;
+      if (Math.abs(t - w.pop) > 0.003) dirty = true; else { w.pop = t; if (!t) popSet.delete(w); }
+    }
+  }
+  if (moving.size) { stepWords(dt); dirty = true; }
   if (dirty) { dirty = false; draw(); }
   requestAnimationFrame(frame);
 }
@@ -1701,6 +1917,7 @@ function letterOf(word) {                        // the letter a word is filed u
   return c === 'ñ' || c === 'Ñ' ? 'Ñ' : c.normalize('NFD')[0].toUpperCase();
 }
 function layoutSheet() {
+  if (single()) { cols = rows = 1; WW = 2 * MARGIN + CW; WH = 2 * MARGIN + CH; return; }   // (a path's plane sets its own size)   // one topic or one word's kin: one field
   const r0 = canvas.getBoundingClientRect(), aspect = r0.width / Math.max(1, r0.height);
   cols = aspect < 0.85 ? 5 : aspect < 1.35 ? 6 : 9; rows = Math.ceil(N / cols);
   WW = 2 * MARGIN + cols * CW + (cols - 1) * GAP; WH = 2 * MARGIN + rows * CH + (rows - 1) * GAP;
@@ -1718,9 +1935,12 @@ async function loadDictionary(d) {
   ready = false; dirty = true; closeCard(); anim = null; vel.x = vel.y = 0;
   if (previous) say('Setting the type…');           // only when changing dictionary: the first load is quiet
   try {
-    const words = await getJSON(d.file);
+    const [words, topics, rel] = await Promise.all([getJSON(d.file), d.topics ? getJSON(d.topics).catch(() => null) : null,
+                                                    d.relations ? getJSON(d.relations).catch(() => null) : null]);
     if (seq !== loadSeq) return;                 // a newer choice was made while this one loaded
     dict = d; LBL = LABELS[d.defs] || LABELS.en; allWords = words;
+    TOPICS = topics && topics.topics; REL = rel; G = null; pathClose(); fillTopics();
+    focus = null; endless = endlessPref && !single(); showEndless();
     LETTERS = d.letters.split(''); N = LETTERS.length; coll = new Intl.Collator(d.lang);
     layoutSheet();
     for (const w of words) w.uw = unitWidth(w.w, 'w');
@@ -1739,7 +1959,7 @@ async function loadDictionary(d) {
 /* Set out the words that are in view under the current settings: choose each word's sections,
    file the words under their letters, and pack every letter. */
 function arrange() {
-  const by = new Map(LETTERS.map(l => [l, []]));
+  const grp = groupNow(), by = new Map(LETTERS.map(l => [l, []])), members = grp && grp.members, inTopic = [];
   let count = 0;
   for (const w of allWords) {
     w.P = [];
@@ -1747,24 +1967,35 @@ function arrange() {
       if (sec.x && !coarse) continue;
       w.P.push(coarse && sec.sx ? { pos: sec.pos, g: sec.g, s: sec.sx, more: sec.mx } : sec);
     }
-    w.T = null; w.L = {}; w.E = {}; w.st = 0;
+    w.T = null; w.L = {}; w.E = {}; w.st = 0; w.mx = w.my = w.vx = w.vy = 0; w.arr = undefined;
     w.len = w.w.length;                         // rough length of the entry's text, for flipScale
     for (const sec of w.P) { w.len += 5; for (const g of sec.s) w.len += g.t.length + (g.q ? g.q.length + 3 : 0) + 2; }
-    const list = w.P.length ? by.get(letterOf(w.w)) : null;
+    const list = !w.P.length ? null : members ? (members.has(w.w) ? inTopic : null) : by.get(letterOf(w.w));
     if (list) { list.push(w); count++; }
   }
-  const lastRow = N - (rows - 1) * cols, shift = (cols - lastRow) * (CW + GAP) / 2;
-  regions = LETTERS.map((l, i) => {
-    const c = i % cols, r = Math.floor(i / cols), list = by.get(l);
-    list.slice().sort((a, b) => (a.r || 1e9) - (b.r || 1e9)).forEach((w, fi) => { w.fi = fi; });
-    return { id: l, x: MARGIN + c * (CW + GAP) + (r === rows - 1 ? shift : 0), y: MARGIN + r * (CH + GAP), words: list, mask: buildMask(l), done: {}, maxH: {}, far: {}, farSmall: {}, flip: {}, wordH: {} };
-  });
+  if (members && grp.plane) {
+    regions = [planePath(inTopic)];
+  } else if (members) {
+    inTopic.slice().sort((a, b) => (a.r || 1e9) - (b.r || 1e9)).forEach((w, fi) => { w.fi = fi; });
+    const byName = new Map(inTopic.map(w => [w.w, w]));
+    regions = [{ id: grp.title, title: grp.title, sub: grp.sub,
+                 thread: grp.thread && grp.thread.map(x => byName.get(x)).filter(Boolean),
+                 links: grp.links && grp.links.map(([a, b]) => [byName.get(a), byName.get(b)]).filter(([a, b]) => a && b), titleFs: Math.min(120, (CW + MARGIN) / Math.max(1, unitWidth(grp.title, 'w'))), born: REDUCED ? 0 : performance.now(),
+                 x: MARGIN, y: MARGIN, words: inTopic, mask: fieldMask || (fieldMask = buildMask(null)), done: {}, maxH: {}, far: {}, farSmall: {}, flip: {}, wordH: {} }];
+  } else {
+    const lastRow = N - (rows - 1) * cols, shift = (cols - lastRow) * (CW + GAP) / 2;
+    regions = LETTERS.map((l, i) => {
+      const c = i % cols, r = Math.floor(i / cols), list = by.get(l);
+      list.slice().sort((a, b) => (a.r || 1e9) - (b.r || 1e9)).forEach((w, fi) => { w.fi = fi; w.ri = i; });
+      return { id: l, x: MARGIN + c * (CW + GAP) + (r === rows - 1 ? shift : 0), y: MARGIN + r * (CH + GAP), words: list, mask: buildMask(l), done: {}, maxH: {}, far: {}, farSmall: {}, flip: {}, wordH: {} };
+    });
+  }
   sheetCells = regions.map(r => ({ r, dx: 0, dy: 0 }));
   layoutFrom = layoutTo; tween = 1;
   ensureLayout('alpha'); ensureLayout(layoutTo);
   let minH = Infinity; for (const r of regions) for (const w of r.words) minH = Math.min(minH, w.L.alpha.h);
-  maxS = 520 / (minH * 0.62);
-  footText.textContent = `${count.toLocaleString('en')} words · definitions from `;
+  maxS = 520 / ((isFinite(minH) ? minH : CH) * 0.62);
+  footText.textContent = `${count.toLocaleString('en')} words${members && !focus && !path ? ' in this topic' : ''} · definitions from `;
   const a = el('a', '', dict.source); a.href = dict.source_url; a.target = '_blank'; a.rel = 'noopener';
   // Every dictionary's word ranks come from FrequencyWords (directly, or through doozan's lemma list), CC BY-SA 4.0.
   const fw = el('a', '', 'FrequencyWords'); fw.href = 'https://github.com/hermitdave/FrequencyWords'; fw.target = '_blank'; fw.rel = 'noopener';
@@ -1829,9 +2060,10 @@ const TUNE = [
   ['texList', 'custom'],
   ['texDrift', 'Drift between textures', 'toggle'],
   ['texMinutes', 'Minutes per texture', 0.25, 10, 0.25, v => v.toFixed(2) + ' min'],
-  ['Lens (switch in the menu)'],
+  ['Lens'],
   ['lensStrength', 'Lens strength', 0.1, 1.6, 0.05, v => '+' + Math.round(v * 100) + '% at the centre'],
   ['lensSize', 'Lens size', 0.08, 0.7, 0.01, v => Math.round(v * 100) + '% of screen'],
+  ['lensOne', 'One word at a time', 'toggle'],
   ['Opening glow'],
   ['glowWide', 'Wide glow start', 'toggle'],
   ['glowWhole', 'Recede all at once', 'toggle'],
@@ -1918,16 +2150,21 @@ const TOGGLES = {                                        // switch rows: get, se
   reverbOn: [() => Sound.reverb, v => Sound.setReverb(v), true],
   texDrift: [() => TEX.drift, v => { TEX.drift = v; driftT0 = performance.now(); saveTex(); }, false],
   glowWide: [() => GLOW.wide, v => setGlow('wide', v), true],
+  lensOne: [() => LENS.one, v => setLens('one', v), false],
   glowWhole: [() => GLOW.whole, v => setGlow('whole', v), false],
 };
+/* The rows are grouped by their headings. The ▾ beside Sound shows every group but the lens; the ▾ beside Lens
+   shows only the lens. */
+let tuneSec = null;
 for (const [key, label, min, max, step, fmt] of TUNE) {
-  if (!label) { tuneRows.append(el('h3', '', key)); continue; }
-  if (label === 'custom') { tuneRows.append(key === 'presetList' ? presetBlock() : texBlock()); continue; }
+  if (!label) { tuneSec = el('div', 'sec'); tuneSec.dataset.sec = key === 'Lens' ? 'lens' : key.startsWith('Zoom') ? 'zoom' : 'sound'; tuneSec.append(el('h3', '', key)); tuneRows.append(tuneSec); continue; }
+  const box = tuneSec;                                    // this group's rows go in its own box
+  if (label === 'custom') { box.append(key === 'presetList' ? presetBlock() : texBlock()); continue; }
   if (min === 'toggle') {                                 // a switch row: the glide on or off
     const [get, set] = TOGGLES[key], row = el('div', 'row'), b = el('button', 'switch', onOff(get())); b.type = 'button';
     b.setAttribute('aria-pressed', String(!!get()));
     b.addEventListener('click', () => { const v = !get(); set(v); b.textContent = onOff(v); b.setAttribute('aria-pressed', String(v)); });
-    row.append(el('span', '', label), b); tuneRows.append(row); tuneInputs[key] = [null, b, onOff]; continue;
+    row.append(el('span', '', label), b); box.append(row); tuneInputs[key] = [null, b, onOff]; continue;
   }
   const row = el('label', 'row'), out = el('output', '', fmt(tuneGet(key))), inp = document.createElement('input');
   Object.assign(inp, { type: 'range', min, max, step, value: tuneGet(key) });
@@ -1948,7 +2185,7 @@ for (const [key, label, min, max, step, fmt] of TUNE) {
     inp.value = v; inp.dispatchEvent(new Event('input'));
   });
   for (const t of ['pointerup', 'pointercancel']) row.addEventListener(t, () => { drag = null; });
-  row.append(el('span', '', label), out, inp); tuneRows.append(row); tuneInputs[key] = [inp, out, fmt];
+  row.append(el('span', '', label), out, inp); box.append(row); tuneInputs[key] = [inp, out, fmt];
 }
 const tuneScroll = document.getElementById('tune-scroll'), tuneRail = document.getElementById('tune-rail'), tuneThumb = tuneRail.querySelector('i');
 function refreshTune() {                                // show every slider's current value
@@ -2008,10 +2245,17 @@ function railTo(clientY) {                              // the thumb's middle fo
 tuneScroll.addEventListener('scroll', railThumb, { passive: true });
 tuneRail.addEventListener('pointerdown', e => { e.preventDefault(); tuneRail.setPointerCapture(e.pointerId); railTo(e.clientY); });
 tuneRail.addEventListener('pointermove', e => { if (tuneRail.hasPointerCapture(e.pointerId)) railTo(e.clientY); });
-tuneBtn.addEventListener('click', () => {
-  const open = tuneEl.hidden; tuneEl.hidden = !open; tuneBtn.setAttribute('aria-expanded', String(open));
-  if (open) placeTune();
-});
+const lensTuneBtn = document.getElementById('lens-tune'), zoomTuneBtn = document.getElementById('zoom-tune');
+function showTune(mode) {                               // 'sound', 'lens', or null to close
+  if (mode && !tuneEl.hidden && tuneEl.dataset.mode === mode) mode = null;   // the same ▾ again closes it
+  tuneEl.hidden = !mode; if (mode) tuneEl.dataset.mode = mode;
+  tuneBtn.setAttribute('aria-expanded', String(mode === 'sound')); lensTuneBtn.setAttribute('aria-expanded', String(mode === 'lens'));
+  zoomTuneBtn.setAttribute('aria-expanded', String(mode === 'zoom'));
+  if (mode) { tuneScroll.scrollTop = 0; placeTune(); }
+}
+tuneBtn.addEventListener('click', () => showTune('sound'));
+lensTuneBtn.addEventListener('click', () => showTune('lens'));
+zoomTuneBtn.addEventListener('click', () => showTune('zoom'));
 window.addEventListener('resize', () => { if (!tuneEl.hidden) placeTune(); });
 document.getElementById('tune-test').addEventListener('click', () => Sound.test());
 document.getElementById('tune-demo').addEventListener('click', () => Sound.demo());
@@ -2030,9 +2274,401 @@ document.getElementById('tune-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Not allowed'; }
   setTimeout(() => { b.textContent = 'Copy'; }, 1400);
 });
+const topicsBtn = document.getElementById('opt-topics'), topicSel = document.getElementById('topic'), topicWrap = document.getElementById('topicwrap');
+function fillTopics() {                                  // the picker: every topic the dictionary has (or, for a word, its kin)
+  topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; topicsBtn.setAttribute('aria-pressed', String(topicMode)); focusX.hidden = !focus && !path;
+  if (path) { topicWrap.hidden = true; return; }
+  if (focus) {
+    for (const k of focus.kinds) { const o = el('option', '', `${LBL.group[k]} · ${focus.rel.get(k).size}`); o.value = 'k:' + k; topicSel.append(o); }
+    for (const t of focus.topics) { const o = el('option', '', `${LBL.group.topic}: ${t}`); o.value = 't:' + t; topicSel.append(o); }
+    topicSel.value = 'k:' + focus.kind; topicWrap.hidden = false; return;
+  }
+  if (!TOPICS) { topicWrap.hidden = true; return; }
+  const names = Object.keys(TOPICS);
+  for (const n of names) { const o = el('option', '', n); o.value = n; topicSel.append(o); }   // its size is in the credit line
+  let want = ''; try { want = localStorage.getItem('dictionarium.topic.' + dict.id) || ''; } catch (e) {}
+  topicName = TOPICS[want] ? want : TOPICS[DEFAULT_TOPIC[dict.id]] ? DEFAULT_TOPIC[dict.id] : names[0];
+  topicSel.value = topicName; topicWrap.hidden = !topicsOn();
+}
+function setTopics(on) {                                 // letters <-> topics: a new sheet, seen whole
+  if (!ready || on === topicMode) return;
+  topicMode = on; topicsBtn.setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('dictionarium.topics', on ? '1' : '0'); } catch (e) {}
+  closeCard(); anim = null; vel.x = vel.y = 0; zv = 0;
+  focus = null; pathClear(); pathSteps.textContent = ''; fillTopics();
+  endless = endlessPref && !single(); showEndless(); topicWrap.hidden = !topicsOn();
+  layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
+}
+topicsBtn.addEventListener('click', () => { setTopics(!topicMode); Sound.ui(topicMode ? 'on' : 'off'); });
+topicSel.addEventListener('change', () => {
+  if (focus) {                                             // a word's kin: another kind of link, or one of its topics
+    const v = topicSel.value;
+    if (v.startsWith('k:')) { focus.kind = v.slice(2); focus.members = focus.rel.get(focus.kind); focus.sub = LBL.group[focus.kind];
+      closeCard(); arrange(); measureView(); animTo(homeView(), 700); dirty = true; }
+    else if (v.startsWith('t:')) showTopic(v.slice(2));
+    return;
+  }
+  if (!TOPICS || !TOPICS[topicSel.value]) return;
+  topicName = topicSel.value;
+  try { localStorage.setItem('dictionarium.topic.' + dict.id, topicName); } catch (e) {}
+  if (!topicsOn() || !ready) return;
+  closeCard(); arrange(); measureView(); animTo(homeView(), 700); dirty = true;
+});
+/* The path's plane: no sheet to fit into. The path's words run as a lightning zag, each step at a random angle between
+   across and down (alternately nearer the one and the other), with room around each word. Each word's own kin fan out
+   into the open sides around it, away from the path in and out of it, so their faint threads never cross the gold one. */
+function planePath(words) {
+  const byName = new Map(words.map(w => [w.w, w])), thread = path.names.map(x => byName.get(x)).filter(Boolean);
+  const rnd = rng([...path.names.join('|')].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261));
+  const STEP = 1250, H0 = 120, H1 = 62;
+  const box = (w, cx, cy, h) => { const wd = w.uw * h * 0.8 + h * 0.35; return { x: cx - wd / 2, y: cy - h / 2, w: wd, h }; };
+  const at = [{ x: 0, y: 0 }];
+  for (let i = 1; i < thread.length; i++) {
+    const a = (i % 2 ? 0.02 + rnd() * 0.36 : 0.62 + rnd() * 0.36) * Math.PI / 2;   // mostly across, then mostly down
+    at.push({ x: at[i - 1].x + Math.cos(a) * STEP, y: at[i - 1].y + Math.sin(a) * STEP });
+  }
+  const L = new Map(), hold = new Set(thread), arr = new Map(), links = [];
+  thread.forEach((w, i) => { L.set(w, box(w, at[i].x, at[i].y, H0)); arr.set(w, i * 420); });
+  thread.forEach((w, i) => {
+    const kin = path.links.filter(([, a]) => a === w.w).map(([x]) => byName.get(x)).filter(Boolean);
+    const ways = [];                                   // the directions the path leaves this word by
+    if (i > 0) ways.push(Math.atan2(at[i - 1].y - at[i].y, at[i - 1].x - at[i].x));
+    if (i < thread.length - 1) ways.push(Math.atan2(at[i + 1].y - at[i].y, at[i + 1].x - at[i].x));
+    const open = [];                                   // the open arcs between them, less a margin either side
+    const M = 0.75, ws = ways.slice().sort((a, b) => a - b);
+    if (ws.length < 2) open.push([ws[0] + M, ws[0] + 2 * Math.PI - M]);
+    else { open.push([ws[0] + M, ws[1] - M]); open.push([ws[1] + M, ws[0] + 2 * Math.PI - M]); }
+    const span = open.reduce((t, [a, b]) => t + Math.max(0, b - a), 0);
+    kin.forEach((x, k) => {                            // spread evenly through the open arcs
+      let d = (k + 0.5) / kin.length * span, ang = open[0][0];
+      for (const [a, b] of open) { const len = Math.max(0, b - a); if (d <= len) { ang = a + d; break; } d -= len; }
+      const R = 400 + (k % 2) * 140;
+      L.set(x, box(x, at[i].x + Math.cos(ang) * R * 1.25, at[i].y + Math.sin(ang) * R, H1));
+      arr.set(x, i * 420 + 260 + k * 45); links.push([x, w]);
+    });
+  });
+  const all = [...L.keys()];
+  for (let it = 0; it < 200; it++) {                  // ease apart any that touch; the path's own words stay put
+    let moved = false;
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const p = all[i], q = all[j]; if (hold.has(p) && hold.has(q)) continue;
+      const A = L.get(p), B = L.get(q), pad = Math.min(A.h, B.h) * 0.35;
+      const dx = (B.x + B.w / 2) - (A.x + A.w / 2), dy = (B.y + B.h / 2) - (A.y + A.h / 2);
+      const ox = (A.w + B.w) / 2 + pad - Math.abs(dx), oy = (A.h + B.h) / 2 + pad - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      const sb = hold.has(p) ? 1 : hold.has(q) ? 0 : 0.5, k = ox / (A.w + B.w) < oy / (A.h + B.h) ? 'x' : 'y';
+      const o = (k === 'x' ? ox : oy) * (Math.sign(k === 'x' ? dx : dy) || 1);
+      B[k] += o * sb; A[k] -= o * (1 - sb);
+    }
+    if (!moved) break;
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const b of L.values()) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
+  const sx = MARGIN - x0, sy = MARGIN - y0;           // the plane's corner at the margin, so the whole can be framed
+  WW = x1 - x0 + 2 * MARGIN; WH = y1 - y0 + 2 * MARGIN;
+  const r = { id: 'path', plane: true, born: REDUCED ? 0 : performance.now(), x: 0, y: 0, words: all, thread, links,
+              arriveEnd: Math.max(...arr.values()) + ARRIVE, mask: fieldMask || (fieldMask = buildMask(null)),
+              done: {}, maxH: {}, far: {}, farSmall: {}, flip: {}, wordH: {} };
+  all.forEach((w, fi) => { const b = L.get(w); w.fi = fi; w.arr = arr.get(w); for (const id of Object.keys(ARRANGEMENTS)) w.L[id] = { x: b.x + sx, y: b.y + sy, w: b.w, h: b.h }; });
+  for (const id of Object.keys(ARRANGEMENTS)) { r.done[id] = true; r.maxH[id] = H0; r.flip[id] = flipScale(r, id); }
+  return r;
+}
+/* ---------- moving words by hand (a topic or a word's kin) ----------
+   With "Move words" on, a word in the single field can be picked up and dragged; the parchment stays where it is.
+   It nudges the words it meets out of its way, like curling stones: they slide, slow and settle, and a word let go
+   while moving glides on. Positions are offsets from where the packer put each word, and are forgotten when the
+   field is set out again. */
+let moveWords = true, grab = null;
+try { moveWords = localStorage.getItem('dictionarium.move') !== '0'; } catch (e) {}
+const moving = new Set();
+const MAXV = 4;                                           // sheet units per ms
+function bump(a, b) {                                     // push b out of a's way; a held word is not pushed back
+  const A = slotOf(a), B = slotOf(b), pad = Math.min(A.h, B.h) * 0.1;
+  const dx = (B.x + B.w / 2) - (A.x + A.w / 2), dy = (B.y + B.h / 2) - (A.y + A.h / 2);
+  const ox = (A.w + B.w) / 2 + pad - Math.abs(dx), oy = (A.h + B.h) / 2 + pad - Math.abs(dy);
+  if (ox <= 0 || oy <= 0) return;
+  const held = w => grab && grab.on && grab.w === w, share = held(a) ? 1 : held(b) ? 0 : 0.5;
+  const sideways = ox / (A.w + B.w) < oy / (A.h + B.h), sg = Math.sign(sideways ? dx : dy) || 1, over = sideways ? ox : oy;
+  const k = sideways ? ['mx', 'vx'] : ['my', 'vy'];
+  b[k[0]] += sg * over * share; a[k[0]] -= sg * over * (1 - share);
+  const va = a[k[1]], vb = b[k[1]];
+  if ((va - vb) * sg > 0) {                                // closing: share the motion, a little lost to the felt
+    if (held(a)) b[k[1]] = va * 1.05;
+    else if (held(b)) a[k[1]] = vb;
+    else { const ex = (va - vb) * 0.8; a[k[1]] -= ex; b[k[1]] += ex; }
+  }
+  moving.add(b);
+}
+function stepWords(dt) {
+  const r = regions[0];
+  if (!single() || !r) { moving.clear(); return; }
+  const fr = Math.exp(-dt / 700);
+  for (const w of moving) {
+    if (!(grab && grab.on && grab.w === w)) {
+      w.mx += w.vx * dt; w.my += w.vy * dt; w.vx *= fr; w.vy *= fr;
+    }
+    if (r.plane) continue;                                  // the path's plane has no edges
+    const L = w.L[layoutTo], x = L.x + w.mx, y = L.y + w.my;   // the field's edges hold it, with a soft bounce
+    if (x < r.x) { w.mx += r.x - x; w.vx = Math.abs(w.vx) * 0.4; } else if (x + L.w > r.x + CW) { w.mx -= x + L.w - r.x - CW; w.vx = -Math.abs(w.vx) * 0.4; }
+    if (y < r.y) { w.my += r.y - y; w.vy = Math.abs(w.vy) * 0.4; } else if (y + L.h > r.y + CH) { w.my -= y + L.h - r.y - CH; w.vy = -Math.abs(w.vy) * 0.4; }
+  }
+  for (let pass = 0; pass < 2; pass++) for (const a of [...moving]) for (const b of r.words) if (a !== b) bump(a, b);
+  for (const w of [...moving]) if (!(grab && grab.w === w) && Math.hypot(w.vx, w.vy) < 0.003) { w.vx = w.vy = 0; moving.delete(w); }
+}
+const moveBtn = document.getElementById('opt-move');
+moveBtn.setAttribute('aria-pressed', String(moveWords));
+moveBtn.addEventListener('click', () => {
+  moveWords = !moveWords; moveBtn.setAttribute('aria-pressed', String(moveWords)); Sound.ui(moveWords ? 'on' : 'off');
+  try { localStorage.setItem('dictionarium.move', moveWords ? '1' : '0'); } catch (e) {}
+});
+
+/* ---------- a word's kin: related words, by the links the dictionary states ----------
+   Double-tap a word (or its definition), or use "Related words" on its card: the other words fly off and the word's
+   kin come in around it, chosen in the picker: its synonyms, opposites, broader and narrower terms, terms of the same
+   kind, related terms (each as Wiktionary lists them), the words its definition uses and the words whose definitions
+   use it, and the topics it is filed under. Double-tap one of them to walk on. */
+const FOCUS_ORDER = ['syn', 'ant', 'hyper', 'hypo', 'coord', 'rel', 'use', 'usedBy'];
+const AWAY = 520;
+let flyAway = null;
+const focusX = document.getElementById('focus-x');
+function groupNow() {                                     // what the single field shows, or null for the alphabet
+  if (path) return { plane: true, members: path.members, thread: path.names, links: path.links };
+  if (focus) return { title: focus.w.w, sub: focus.sub, members: focus.members };
+  if (topicsOn()) return { title: topicName, members: new Set(TOPICS[topicName] || []) };
+  return null;
+}
+function kinOf(w) {                                       // kind -> the words, by what the dictionary states
+  const g = graphNow(), out = new Map(), add = (k, j) => (out.get(k) || out.set(k, new Set()).get(k)).add(allWords[j].w);
+  for (const [j, k, dir] of g.rel[w.i]) add(dir === -1 && k === 'hyper' ? 'hypo' : dir === -1 && k === 'hypo' ? 'hyper' : k, j);   // listed the other way round: j's broader term is w, so j is narrower
+  for (const [j] of g.uses[w.i]) add('use', j);
+  for (const j of g.usedBy[w.i]) add('usedBy', j);
+  return out;
+}
+function focusOn(w, kind) {
+  const rel = kinOf(w), g = graphNow(), topics = g.topicsOf[w.i].map(k => g.tnames[k]);
+  const kinds = FOCUS_ORDER.filter(k => rel.has(k));
+  if (!kinds.length) {
+    if (topics.length) { showTopic(topics[0]); return; }
+    say(`No related words are listed for ${w.w}.`); setTimeout(() => say(''), 2400); return;
+  }
+  kind = kinds.includes(kind) ? kind : kinds[0];
+  closeCard(); pathClear(); pathSteps.textContent = ''; anim = null; vel.x = vel.y = 0; zv = 0; flyAway = null;
+  focus = { w, rel, kinds, topics, kind, members: rel.get(kind), sub: LBL.group[kind] };
+  fillTopics(); endless = false; showEndless();
+  layoutSheet(); arrange(); measureView(); Object.assign(cam, homeView()); dirty = true;
+}
+function focusClose() {                                   // back to where the reader was: the alphabet (at the word) or the topic
+  if (!focus) return;
+  const w = focus.w; focus = null; flyAway = null; closeCard();
+  fillTopics(); endless = endlessPref && !single(); showEndless();
+  layoutSheet(); arrange(); measureView();
+  if (!single() && w.L[layoutTo]) { const p = placeOf(w, { x: cam.x, y: cam.y }), r = regions[w.ri]; Object.assign(cam, { x: p.x, y: p.y, s: Math.min(maxS, 0.85 * turnFrom(r)) }); }
+  else Object.assign(cam, endless ? endlessStart() : homeView());
+  dirty = true;
+}
+function showTopic(t) {                                   // from a word's kin to one of its topics
+  focus = null; pathClear(); topicName = t; topicMode = true;
+  try { localStorage.setItem('dictionarium.topics', '1'); localStorage.setItem('dictionarium.topic.' + dict.id, t); } catch (e) {}
+  closeCard(); fillTopics(); endless = false; showEndless();
+  layoutSheet(); arrange(); measureView(); Object.assign(cam, homeView()); dirty = true;
+}
+function kinFrom(w, px, py) {                             // the other words fly off from (px, py), then the kin come in
+  if (!w || !ready || intro) return;
+  graphNow();
+  if (REDUCED) { focusOn(w); return; }
+  closeCard(); anim = null; flyAway = { w, x: px, y: py, t0: performance.now() }; dirty = true;
+  setTimeout(() => { if (flyAway && flyAway.w === w) focusOn(w); }, AWAY);
+}
+focusX.addEventListener('click', () => { if (path) pathClose(); else focusClose(); });
+function refreshView() {                                  // set out whatever is to be shown now, seen whole
+  closeCard(); fillTopics(); endless = endlessPref && !single(); showEndless();
+  layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
+}
+
+/* ---------- links between words: the path between two words ----------
+   Every link is one the page can quote: a relation Wiktionary states (dict/<id>.rel.json: "contento" among the
+   synonyms of "alegre"), a word used in a definition the dictionary shows (only where the definitions are in the
+   dictionary's own language), or a topic two words are both filed under. Nothing is inferred; the caption for each
+   step says which it is. */
+let REL = null, G = null;
+const REL_KINDS = ['syn', 'ant', 'hyper', 'hypo', 'coord', 'rel'];
+const FUNCTION_POS = new Set(['pron', 'determiner', 'prep', 'conj', 'art', 'interj']);
+// A word used in a definition links to it only if it carries meaning: not "de", "the", nor the 200 most frequent words;
+// and a common word is a dearer stepping stone than a rare one, so a chain goes through words that say something.
+// Nor the words a definition uses about itself: "Por extensión", "Alternative form of", "plural of".
+const APPARATUS = new Set(['extensión', 'analogía', 'metonimia', 'sinécdoque', 'antonomasia', 'figurado', 'variante', 'desusado',
+  'alternative', 'form', 'spelling', 'plural', 'obsolete', 'archaic', 'synonym', 'abbreviation', 'initialism', 'misspelling', 'variant', 'clipping']);
+const linkable = w => w.P.some(sec => !FUNCTION_POS.has(sec.pos)) && !(w.r > 0 && w.r <= 200) && !APPARATUS.has(w.w);
+const useCost = w => 1.3 + (w.r > 0 && w.r <= 1500 ? 1.2 * (1 - w.r / 1500) : 0);
+function graphNow() {                                     // built when first needed, again after the dictionary or settings change
+  const key = dict.id + '|' + coarse;
+  if (G && G.key === key) return G;
+  const n = allWords.length, idx = new Map();
+  allWords.forEach((w, i) => { w.i = i; if (w.P.length) idx.set(w.w, i); });
+  const rel = Array.from({ length: n }, () => []);      // [j, kind, dir]: dir 1, this word's entry lists j; -1, j's entry lists it
+  if (REL) for (const k of REL_KINDS) {
+    const v = REL.rel[k]; if (!v) continue;
+    for (let q = 0; q < v.length; q += 2) {
+      const a = v[q], b = v[q + 1];
+      if (allWords[a].P.length && allWords[b].P.length) { rel[a].push([b, k, 1]); rel[b].push([a, k, -1]); }
+    }
+  }
+  const uses = Array.from({ length: n }, () => []), usedBy = Array.from({ length: n }, () => []);
+  if (dict.defs === dict.lang) {
+    const TOK = /\p{L}+(?:[-'’]\p{L}+)*/gu;
+    allWords.forEach((w, i) => {
+      if (!w.P.length) return;
+      const seen = new Set();
+      for (const sec of w.P) for (const g of sec.s) for (const m of g.t.matchAll(TOK)) {
+        let j = idx.get(m[0]); if (j === undefined) j = idx.get(m[0].toLowerCase());   // a capital at the start of a sentence
+        if (j === undefined || j === i || seen.has(j) || !linkable(allWords[j])) continue;
+        seen.add(j); uses[i].push([j, g.t, m.index, m[0]]); usedBy[j].push(i);
+      }
+    });
+  }
+  const tnames = TOPICS ? Object.keys(TOPICS) : [], tmem = [], topicsOf = Array.from({ length: n }, () => []);
+  tnames.forEach((t, k) => {
+    const m = []; for (const x of TOPICS[t]) { const i = idx.get(x); if (i !== undefined) { m.push(i); topicsOf[i].push(k); } }
+    tmem.push(m);
+  });
+  return (G = { key, idx, rel, uses, usedBy, tnames, tmem, topicsOf });
+}
+function findPath(a, b) {                                 // the cheapest chain of links; a stated relation is the shortest step
+  const g = graphNow(), n = allWords.length, N = n + g.tnames.length;
+  const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), how = new Array(N), heap = [];
+  const push = (d, v) => { heap.push([d, v]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0;
+    for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
+    return top; };
+  dist[a] = 0; push(0, a);
+  while (heap.length) {
+    const [d, u] = pop();
+    if (d > dist[u]) continue;
+    if (u === b) break;
+    const relax = (v, c, h) => { if (d + c < dist[v]) { dist[v] = d + c; prev[v] = u; how[v] = h; push(d + c, v); } };
+    if (u >= n) { for (const v of g.tmem[u - n]) relax(v, 1, null); continue; }   // from a topic to each of its words
+    for (const [v, k, dir] of g.rel[u]) relax(v, k === 'rel' ? 1.15 : 1, { k, dir });
+    for (const [v] of g.uses[u]) relax(v, useCost(allWords[v]), { k: 'use', dir: 1 });
+    for (const v of g.usedBy[u]) relax(v, useCost(allWords[u]), { k: 'use', dir: -1 });
+    for (const t of g.topicsOf[u]) relax(n + t, 1, null);                      // two steps through a topic: 2 in all
+  }
+  if (!isFinite(dist[b])) return null;
+  const nodes = []; for (let v = b; v !== -1; v = prev[v]) nodes.push(v);
+  nodes.reverse();
+  const words = [], steps = [];
+  nodes.forEach((v, i) => {
+    if (v >= n) return;
+    if (words.length) { const p = nodes[i - 1]; steps.push(p >= n ? { k: 'topic', t: g.tnames[p - n] } : how[v]); }
+    words.push(allWords[v]);
+  });
+  return { words, steps };
+}
+function sentence(parts) {                                // LBL's sentence parts -> nodes: words and topics stand out
+  const out = document.createDocumentFragment();
+  for (const x of parts) out.append(typeof x === 'string' ? x : x.w !== undefined ? el('b', '', x.w) : el('i', '', x.t));
+  return out;
+}
+function snippet(text, at, word) {                        // the part of a definition around the word it uses, the word marked
+  const a = Math.max(0, at - 60), b = Math.min(text.length, at + word.length + 60), q = dict.defs === 'es' ? ['«', '»'] : ['“', '”'];
+  return [q[0] + (a ? '…' : '') + text.slice(a, at), W(word), text.slice(at + word.length, b) + (b < text.length ? '…' : '') + q[1]];
+}
+function stepParts(A, B, st) {                            // what one step says, quoting its source
+  if (st.k === 'topic') return LBL.both(A.w, B.w, st.t);
+  if (st.k === 'use') {
+    const [user, used] = st.dir === 1 ? [A, B] : [B, A];
+    const u = graphNow().uses[user.i].find(x => x[0] === used.i);
+    return [...LBL.uses(user.w, used.w), ...snippet(u[1], u[2], u[3])];
+  }
+  const [lister, listed] = st.dir === 1 ? [A, B] : [B, A];
+  return LBL.listed(REL ? REL.source : dict.source, lister.w, listed.w, LBL.what[st.k]);
+}
+const stepShort = st => st.k === 'topic' ? `${LBL.short.topic}: ${st.t}` : st.k === 'use' ? LBL.short[st.dir === 1 ? 'use' : 'usedBy'] : LBL.short[st.k];
+
+const pathEl = document.getElementById('path'), pathA = document.getElementById('path-a'), pathB = document.getElementById('path-b');
+const pathSteps = document.getElementById('path-steps'), captionEl = document.getElementById('caption'), pathBtn = document.getElementById('opt-path');
+const pathWords = document.getElementById('path-words');
+const plain = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function lookup(text) {                                   // a typed word -> the dictionary's word: exact, then ignoring case and accents
+  const t = text.trim(); if (!t) return null;
+  const g = graphNow(); let i = g.idx.get(t); if (i === undefined) i = g.idx.get(t.toLowerCase());
+  if (i === undefined) { const p = plain(t); i = allWords.findIndex(w => w.P.length && plain(w.w) === p); }
+  return i >= 0 && i !== undefined ? allWords[i] : null;
+}
+for (const inp of [pathA, pathB]) inp.addEventListener('input', () => {   // suggestions: words that begin with what is typed
+  const p = plain(inp.value.trim()); pathWords.textContent = '';
+  if (p.length < 2) return;
+  let k = 0; for (const w of allWords) { if (w.P.length && plain(w.w).startsWith(p)) { pathWords.append(el('option', '', w.w)); if (++k >= 12) break; } }
+});
+function placeOf(w, near) {                               // a word's centre on the sheet; on the endless plane, its copy nearest `near`
+  const L = w.L[layoutTo], x0 = L.x + L.w / 2, y0 = L.y + L.h / 2;
+  if (!endless) return { x: x0, y: y0 };
+  const c0 = Math.floor(near.x / PW), r0 = Math.floor(near.y / PH); let best = null;
+  for (let r = r0 - 2; r <= r0 + 2; r++) {
+    const c = c0 + ((((w.ri - r - c0) % N) + N) % N);   // the cells of this letter in row r are N apart
+    for (const cc of [c, c - N]) {
+      const cell = cellOf(cc, r), x = x0 + cell.dx, y = y0 + cell.dy, d = Math.hypot(x - near.x, y - near.y);
+      if (!best || d < best.d) best = { x, y, d };
+    }
+  }
+  return best;
+}
+function pathNote(text) { pathSteps.textContent = ''; pathSteps.append(el('li', 'note', text)); }
+function pathFind() {
+  if (!ready) return;
+  const a = lookup(pathA.value), b = lookup(pathB.value);
+  if (!a || !b) { pathNote(`Not in this dictionary: ${[!a && pathA.value.trim(), !b && pathB.value.trim()].filter(Boolean).join(', ') || '…'}`); return; }
+  if (a === b) { pathNote('Those are the same word.'); return; }
+  const res = findPath(a.i, b.i);
+  if (!res) { pathNote(`No chain of links joins ${a.w} and ${b.w} in this dictionary.`); return; }
+  pathA.value = a.w; pathB.value = b.w;
+  if (path) clearTimeout(path.timer);
+  focus = null;
+  const names = res.words.map(w => w.w), sea = new Map();  // around each of the path's words, a few of its own kin
+  for (const w of res.words) {
+    const kin = kinOf(w); let k = 0;
+    for (const kind of FOCUS_ORDER) for (const x of kin.get(kind) || []) if (k < 8 && !names.includes(x) && !sea.has(x)) { sea.set(x, w.w); k++; }
+  }
+  path = { ...res, names, set: new Set(res.words), members: new Set([...names, ...sea.keys()]), links: [...sea],
+           title: `${a.w} → ${b.w}`, sub: LBL.steps(res.steps.length), at: -1, timer: 0 };
+  pathSteps.textContent = '';
+  res.words.forEach((w, i) => {
+    const li = el('li'); li.append(el('b', '', w.w));
+    if (i) li.append(` · ${stepShort(res.steps[i - 1])}`);
+    li.addEventListener('click', () => pathGo(i, false)); pathSteps.append(li);
+  });
+  refreshView();
+  captionEl.textContent = ''; captionEl.append(sentence(LBL.start(a.w, b.w, res.steps.length))); captionEl.hidden = false;
+  path.timer = setTimeout(() => pathGo(1, true), 2600);
+}
+function pathGo(i, auto) {                                // glide to the path's i-th word and say how it was reached
+  if (!path || !regions[0] || !regions[0].plane) return;   // only on the path's own plane, never on another view
+  clearTimeout(path.timer); closeCard();
+  if (i >= path.words.length) { animTo(homeView(), 900); [...pathSteps.children].forEach(li => li.classList.remove('on')); return; }   // the whole path again
+  const w = path.words[i], q = slotOf(w), r = regions[0];
+  path.at = Math.max(path.at, i);
+  [...pathSteps.children].forEach((li, k) => li.classList.toggle('on', k === i));
+  captionEl.textContent = '';
+  captionEl.append(sentence(i ? stepParts(path.words[i - 1], w, path.steps[i - 1]) : LBL.start(w.w, path.words[path.words.length - 1].w, path.steps.length)));
+  captionEl.hidden = false; dirty = true;
+  const sT = Math.max(cam.s, Math.min(maxS, 0.85 * (together ? r.flip[layoutTo] : turnFrom(r))));
+  animTo({ x: q.x + q.w / 2, y: q.y + q.h / 2, s: sT }, 850, () => {
+    if (auto && path) path.timer = setTimeout(() => pathGo(i + 1, true), 2800);
+  });
+}
+function pathClear() { if (path) clearTimeout(path.timer); path = null; captionEl.hidden = true; dirty = true; }
+function pathClose() { const was = !!path; pathClear(); pathSteps.textContent = ''; if (was && ready) refreshView(); }
+function showPath(open) {
+  pathEl.hidden = !open; pathBtn.setAttribute('aria-pressed', String(open));
+  if (open) { setMenu(false); (pathA.value ? pathB : pathA).focus(); } else pathClose();
+}
+pathBtn.addEventListener('click', () => showPath(pathEl.hidden));
+document.getElementById('path-x').addEventListener('click', () => showPath(false));
+document.getElementById('path-form').addEventListener('submit', e => { e.preventDefault(); pathA.blur(); pathB.blur(); pathFind(); });
+
 dictSel.addEventListener('change', () => { const d = DICTS.find(x => x.id === dictSel.value); if (d && d !== dict) loadDictionary(d); });
 async function start() {
-  if (!endless || new URLSearchParams(location.search).has('nointro')) scrollEl.hidden = true;
+  if (!endless || topicMode || new URLSearchParams(location.search).has('nointro')) scrollEl.hidden = true;
   grain = makeGrain(); mottle = makeMottle();
   N = 27; layoutSheet(); measureView(); Object.assign(cam, homeView());
   requestAnimationFrame(frame);
