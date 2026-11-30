@@ -924,7 +924,18 @@ function draw() {
       const shown = w => !r.born || now - r.born > w.arr;   // on a path's plane each word arrives in turn, and its threads with it
       for (const [a, b] of r.links) if (shown(a)) { const [x1, y1] = c(a), [x2, y2] = c(b); g.moveTo(x1, y1); g.lineTo(x2, y2); }
       g.stroke();
-      const line = () => { g.beginPath(); r.thread.forEach((w, i) => { if (!shown(w)) return; const [x1, y1] = c(w); if (i) g.lineTo(x1, y1); else g.moveTo(x1, y1); }); g.stroke(); };
+      const edge = (w, ux, uy) => { const q = slotOf(w), hw = q.w * s / 2 + 6, hh = q.h * s / 2 + 4;   // where a line from the centre leaves the word
+        return Math.min(Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity); };
+      const line = () => {                            // from word to word, stopping at each word's edge so the words sit clear
+        g.beginPath();
+        for (let i = 1; i < r.thread.length; i++) {
+          const a = r.thread[i - 1], b = r.thread[i]; if (!shown(b)) break;
+          const [x1, y1] = c(a), [x2, y2] = c(b), d = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+          const t1 = edge(a, ux, uy), t2 = edge(b, ux, uy); if (t1 + t2 >= d) continue;
+          g.moveTo(x1 + ux * t1, y1 + uy * t1); g.lineTo(x2 - ux * t2, y2 - uy * t2);
+        }
+        g.stroke();
+      };
       r.thread.forEach((w, i) => {                    // a warm halo under each of the path's words, breathing like the opening's embers
         if (!shown(w)) return;
         const q = slotOf(w), [X, Y] = c(w), R = Math.max(q.w, q.h * 2.2) * s * 0.75, gr = g.createRadialGradient(X, Y, R * 0.08, X, Y, R);
