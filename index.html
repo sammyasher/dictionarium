@@ -2635,10 +2635,12 @@ function pathFind() {
   pathA.value = a.w; pathB.value = b.w;
   if (path) clearTimeout(path.timer);
   focus = null;
-  const names = res.words.map(w => w.w), sea = new Map();  // around each of the path's words, a few of its own kin
+  // Around each of the path's words, a few like words: its synonyms first, then its related terms and terms of the
+  // same kind, as Wiktionary lists them. Never its opposites, nor words that only appear in a definition.
+  const names = res.words.map(w => w.w), sea = new Map();
   for (const w of res.words) {
     const kin = kinOf(w); let k = 0;
-    for (const kind of FOCUS_ORDER) for (const x of kin.get(kind) || []) if (k < 8 && !names.includes(x) && !sea.has(x)) { sea.set(x, w.w); k++; }
+    for (const kind of ['syn', 'rel', 'coord']) for (const x of kin.get(kind) || []) if (k < 8 && !names.includes(x) && !sea.has(x)) { sea.set(x, w.w); k++; }
   }
   path = { ...res, names, set: new Set(res.words), members: new Set([...names, ...sea.keys()]), links: [...sea],
            title: `${a.w} → ${b.w}`, sub: LBL.steps(res.steps.length), at: -1, timer: 0 };
