@@ -131,6 +131,8 @@ body {
   border: 1px solid rgba(42,31,22,.25); border-radius: 2px; padding: 6px 8px; }
 #tune .texname { flex: 1; text-align: left; color: var(--ink); }
 #tune .texadd { width: 100%; margin-top: 3px; }
+#tune .texname[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); border-color: var(--ink); }
+#tune .texnote { margin: 4px 0 0; font: italic 12px/1.3 var(--font-text); color: var(--ink-soft); }
 #tune .presets[hidden] { display: none; }
 #tune .switch { justify-self: end; font: italic 13px/1 var(--font-text); color: var(--ink-soft); background: none; cursor: pointer;
   border: 1px solid rgba(42,31,22,.25); border-radius: 2px; padding: 4px 10px; }
@@ -159,13 +161,10 @@ body {
 #foot a { color: inherit; }
 #foot:has(#foot-text:empty) { display: none; }
 
-#card {
-  left: 12px; right: 12px; bottom: 12px; margin: 0 auto; max-width: 440px; z-index: 3;
-  padding: 16px 18px 14px; background: var(--paper-light);
-  max-height: 62%; overflow-y: auto; -webkit-user-select: text; user-select: text;
-  transition: transform .28s ease, opacity .28s ease;
-}
-#card[hidden] { display: block; visibility: hidden; opacity: 0; transform: translateY(14px); pointer-events: none; }
+/* The card is no longer shown: a tapped word opens in place on the sheet (see openCard). It is kept, out of
+   sight, so screen readers still hear the entry. */
+#card { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#card[hidden] { display: none; }
 #card h2 { margin: 0 34px 2px 0; font-family: var(--font-old); font-weight: 400; font-size: 34px; line-height: 1.1; overflow-wrap: anywhere; }
 #card .pos { margin: 10px 0 2px; font-style: italic; color: var(--rubric); font-size: 17px; }
 #card ol { margin: 0; padding-left: 22px; font-size: 19px; line-height: 1.35; }
@@ -232,7 +231,7 @@ button:focus-visible, a:focus-visible, #zoom:focus-visible { outline: 2px solid 
 @media (min-width: 700px) { #scroll { --roll: 42px; --edge: 56px; } }
 #masthead, #modes, #opts, #opts2, #menu, #zoom, #foot { transition: opacity .9s ease; }
 body.intro #masthead, body.intro #modes, body.intro #opts, body.intro #opts2, body.intro #menu, body.intro #zoom, body.intro #foot { opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { #card { transition: none; } #scroll .side { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #scroll .side { transition: none; } }
 </style>
 </head>
 <body>
@@ -691,7 +690,40 @@ function flipScale(r, id) {
 const TURN_DEFAULTS = { at: 0.042, spread: 1.7, curve: 1, first: 12, shape: 0, floor: 4.5 }, TURN = { ...TURN_DEFAULTS };
 try { Object.assign(TURN, JSON.parse(localStorage.getItem('dictionarium.turn') || '{}')); } catch (e) {}
 const setTurn = (k, v) => { TURN[k] = v; dirty = true; try { localStorage.setItem('dictionarium.turn', JSON.stringify(TURN)); } catch (e) {} };
-const turnFrom = r => Math.min(vw, vh) * TURN.at / (0.8 * (r.wordH[layoutTo] || 1));   // s0 for one letter
+/* How a word turns into its entry. timed: it takes the turning notes' attack, word to entry and back alike (one
+   gesture, as one motion is one sound); off, or under reduced motion, it turns at once. point: the word shrinks to a
+   point at its centre while the entry fades in, and grows back out of it; off, the two crossfade. */
+const TURNANIM = { timed: true, point: true };
+try { Object.assign(TURNANIM, JSON.parse(localStorage.getItem('dictionarium.turnanim') || '{}')); } catch (e) {}
+const setTurnAnim = (k, v) => { TURNANIM[k] = v; dirty = true; try { localStorage.setItem('dictionarium.turnanim', JSON.stringify(TURNANIM)); } catch (e) {} };
+/* How the zoom shapes the sound (see Sound's V): 'depth' (deeper is slower), 'attack', 'textures' or 'off'.
+   ZS follows the view: depth eases toward the share of the view turned, which moves only while the zoom does,
+   so panning at a zoom plays that zoom's sound; dir is the last zoom's direction. */
+const ZOOM_SOUND = { mode: 'depth' };
+try { Object.assign(ZOOM_SOUND, JSON.parse(localStorage.getItem('dictionarium.zoomsound') || '{}')); } catch (e) {}
+const ZOOM_MODES = [
+  ['depth', 'Deeper is slower', 'zoomed in, notes and turns take a longer, slower shape; zoomed out, quick and prickly'],
+  ['attack', 'Zoom sets the attack', 'the rest of the sound drifts between the textures over time'],
+  ['textures', 'Zoom moves through the textures', 'from the first texture at the start of the turning to the last, deepest'],
+  ['off', 'Off', 'the sound as set, at every zoom']];
+const ZS = { target: null, depth: 0.5, s: 0, t: 0, zt: 0, dir: 0, pos: -1 };
+function zoomSound(progress, s, now) {
+  const dt = Math.min(100, now - (ZS.t || now)), dl = Math.log(s / (ZS.s || s));
+  ZS.t = now; ZS.s = s;
+  if (Math.abs(dl) > 1e-4) { ZS.dir = Math.sign(dl); ZS.zt = now; }
+  // and just after, while the last turns are set; with no word in view (between words, deep in) it holds
+  if (progress !== null && (ZS.target === null || now - ZS.zt < 300)) ZS.target = progress;
+  if (ZS.target === null) return;
+  ZS.depth += (ZS.target - ZS.depth) * (1 - Math.exp(-dt / 120));
+  if (Math.abs(ZS.target - ZS.depth) > 0.002) dirty = true;
+  Sound.setZoom(ZOOM_SOUND.mode, ZS.depth);
+  if (ZOOM_SOUND.mode === 'textures' && TEX.list.length > 1) {
+    const pos = ZS.depth * (TEX.list.length - 1);
+    if (Math.abs(pos - ZS.pos) > 0.005) { ZS.pos = pos; Sound.morph(texAt(pos)); }
+  }
+}
+let lastDrawT = 0;
+const turnFrom = r =>Math.min(vw, vh) * TURN.at / (0.8 * (r.wordH[layoutTo] || 1));   // s0 for one letter
 function turnRadius(r, s) {                             // the circle's radius in screen px: -1 before s0, Infinity past s1
   const s0 = turnFrom(r), s1 = s0 * TURN.spread;
   if (s <= s0) return -1;
@@ -726,7 +758,14 @@ function lensMap(L, x, y) {                             // where a point moves t
   const dx = x - vw / 2, dy = y - vh / 2, u = Math.hypot(dx, dy) / L.R, e = L.A * Math.exp(-u * u), g = 1 + e;
   return { x: vw / 2 + dx * g, y: vh / 2 + dy * g, m: Math.max(0.3, Math.min(g, 1 + e * (1 - 2 * u * u))) };
 }
+/* A word's place, pushed aside by any word opened near it (pushOf). */
 function slotOf(w) {
+  const b = slotBase(w);
+  if (!opens.length) return b;
+  const p = pushOf(w, b);
+  return p ? { x: b.x + p[0], y: b.y + p[1], w: b.w, h: b.h, m: p[2] } : b;
+}
+function slotBase(w) {
   const b = w.L[layoutTo];
   if (w.mx || w.my) { const a = tween >= 1 ? b : slotTween(w); return { x: a.x + w.mx, y: a.y + w.my, w: a.w, h: a.h }; }   // moved by hand
   if (tween >= 1) return b;
@@ -739,7 +778,7 @@ function slotTween(w) {
 }
 
 /* ---------- a word's entry, set inside its own box ---------- */
-function entryTokens(w) {
+function entryTokens(w, more = false) {         // more: with the note of senses left out (the opened entry)
   const T = [{ t: w.w, s: 'b', c: 'ink' }];
   for (const sec of w.P) {
     T.push({ t: LBL.pos[sec.pos] || sec.pos, s: 'i', c: 'rubric' });
@@ -750,6 +789,7 @@ function entryTokens(w) {
       const parts = g.t.split(/\s+/);
       parts.forEach((t, i) => T.push({ t: i === parts.length - 1 && !/[.;!?]$/.test(t) ? t + (gi === sec.s.length - 1 ? '.' : ';') : t, s: 'r', c: 'ink' }));
     });
+    if (more && sec.more) ('(' + LBL.more(sec.more, dict.source) + ')').split(/\s+/).forEach(t => T.push({ t, s: 'i', c: 'soft' }));
   }
   for (const t of T) t.u = unitWidth(t.t, t.s);
   return T;
@@ -898,6 +938,11 @@ function draw() {
   const settled = tween >= 1, audible = settled && wasSettled && !intro;
   let shownWords = 0, turnedWords = 0;               // how far through the turning the view is, for the sound
   const lens = lensNow(s), now = performance.now();
+  tickOpens(now); openHits = [];
+  const fdt = Math.min(34, now - (lastDrawT || now)); lastDrawT = now;
+  // How long a word takes to turn: the turning notes' attack, so the picture and the sound are one gesture.
+  const turnMs = REDUCED || !TURNANIM.timed ? 0 : (a => a < 25 ? 0 : Math.min(a, 450))(Sound.turnMs());
+  let turning = false;
   const oneLens = LENS.on && LENS.one && !intro && ready, popBest = { d: Infinity, w: null, key: '' }, late = [];
   const goldInk = g.createLinearGradient(0, 0, vw, vh);   // a path's own words: burnished gold, dark enough to read on the paper
   goldInk.addColorStop(0, '#a36c24'); goldInk.addColorStop(0.45, '#7f5218'); goldInk.addColorStop(0.7, '#b07a30'); goldInk.addColorStop(1, '#6f4614');
@@ -988,6 +1033,15 @@ function draw() {
     for (const w of r.words) {
       const sl = slotOf(w);
       let x = ox + (sl.x + dx) * s, y = oy + (sl.y + dy) * s, ww = sl.w * s, hh = sl.h * s, lm = 1;
+      if (w.openO && w.openO.e > 0) {                   // opened: the word shrinks away as its entry grows out of it
+        const o = w.openO, k = 1 - o.e, cx = ox + (o.x + dx) * s, cy = oy + (o.y + dy) * s;
+        if (k > 0.02 && hh * 0.8 * k >= 2) {
+          g.globalAlpha = k * ca; g.font = `${(hh * 0.8 * k).toFixed(1)}px ${WORD_FONT}`; lastFont = ''; g.fillStyle = C.rubric;
+          g.fillText(w.w, x + ww / 2, y + hh * (0.5 + 0.24 * k));
+        }
+        late.push(() => drawOpen(g, o, cx, cy, s, now));
+        w.st = 0; w.seen = drawN; continue;
+      }
       if (x > vw || y > vh || x + ww < 0 || y + hh < 0) continue;
       // A topic's words come in from the centre of its field outwards, each fading up from the paper.
       const wa = r.born && w.arr !== undefined ? smooth(0, ARRIVE, now - r.born - w.arr) : r.born ? smooth(0, ARRIVE, now - r.born - ARRIVE_SPREAD * Math.min(1, Math.hypot(sl.x + sl.w / 2 - r.x - CW / 2, (sl.y + sl.h / 2 - r.y - CH / 2) * CW / CH) / (CW / 2))) : 1;
@@ -996,8 +1050,9 @@ function draw() {
         const f = away * away * 2.4; x += (x + ww / 2 - flyAway.x) * f; y += (y + hh / 2 - flyAway.y) * f; wca *= 1 - away;
       }
       const off = together ? 0 : Math.hypot((x + ww / 2 - vw / 2) * tk, y + hh / 2 - vh / 2);   // distance from the centre of the screen
+      if (sl.m) { lm = sl.m; x += ww * (1 - lm) / 2; y += hh * (1 - lm) / 2; ww *= lm; hh *= lm; }   // pushed aside by an opened word
       if (lens) {                                       // the lens moves and grows the word's box about the centre of the screen
-        const L = lensMap(lens, x + ww / 2, y + hh / 2); lm = L.m;
+        const L = lensMap(lens, x + ww / 2, y + hh / 2); ww /= lm; hh /= lm; lm *= L.m;
         ww *= lm; hh *= lm; x = L.x - ww / 2; y = L.y - hh / 2;
       }
       const ckey = dx + ',' + dy;                     // which copy of the word (the endless plane has many)
@@ -1023,19 +1078,36 @@ function draw() {
         if (!together) show = !!entry && off <= tr && (entry.d * s * lm >= TURN.floor || off < tr - TURN_EDGE * Math.min(vw, vh));
       }
       if (wca < 1) show = false;
-      const st = show && entry ? 2 : 1;
-      if (st !== w.st) { if (audible && w.st && w.seen === drawN - 1) Sound.flip(st === 2, x + ww / 2, y + hh / 2); w.st = st; }
+      const st = show && entry ? 2 : 1, goal = st === 2 ? 1 : 0;
+      if (st !== w.st) {
+        const seen = w.st && w.seen === drawN - 1;     // a turn watched as it happens; one come into view is as it is
+        if (audible && seen) Sound.flip(st === 2, x + ww / 2, y + hh / 2);
+        if (!seen || !turnMs) w.tp = goal;
+        w.st = st;
+      }
+      if (w.tp === undefined || wca < 1) w.tp = goal;
+      if (w.tp !== goal) {                             // partway: on toward its goal, or back from wherever it is
+        w.tp = goal ? Math.min(1, w.tp + fdt / turnMs) : Math.max(0, w.tp - fdt / turnMs); turning = true;
+      }
       w.seen = drawN; shownWords++; if (st === 2) turnedWords++;
-      if (!show || !entry) {
+      const tp = w.tp, te = tp * tp * (3 - 2 * tp);
+      if (tp > 0 && !entry) entry = w.E[layoutTo] || null;   // turning back: the entry it is leaving
+      if (!entry) { w.tp = 0; }
+      if (tp < 1 || !entry) {
         const gold = !!(r.thread && path && path.set.has(w)), lit = w === openWord;
-        g.globalAlpha = (lit || gold ? 1 : 0.92) * wca;
-        const f = `${px.toFixed(1)}px ${WORD_FONT}`;
-        if (f !== lastFont) { g.font = f; lastFont = f; }
-        g.fillStyle = gold ? goldInk : lit ? C.rubric : C.ink;
-        if (gold) { g.shadowColor = 'rgba(246,206,124,.95)'; g.shadowBlur = Math.min(26, hh * 0.45); }   // gilded, glowing
-        g.fillText(w.w, x + ww / 2, y + hh * 0.74);
-        if (gold) { g.shadowBlur = 0; g.shadowColor = 'transparent'; }
-      } else {
+        const k = entry ? (TURNANIM.point ? 1 - te : 1) : 1, fa = entry ? (TURNANIM.point ? 1 - te * te : 1 - te) : 1;
+        if (k > 0.02 && fa > 0.01) {
+          g.globalAlpha = (lit || gold ? 1 : 0.92) * wca * fa;
+          const f = `${(px * k).toFixed(1)}px ${WORD_FONT}`;
+          if (f !== lastFont) { g.font = f; lastFont = f; }
+          g.fillStyle = gold ? goldInk : lit ? C.rubric : C.ink;
+          if (gold) { g.shadowColor = 'rgba(246,206,124,.95)'; g.shadowBlur = Math.min(26, hh * 0.45); }   // gilded, glowing
+          g.fillText(w.w, x + ww / 2, y + hh * (0.5 + 0.24 * k));   // shrinking about its centre
+          if (gold) { g.shadowBlur = 0; g.shadowColor = 'transparent'; }
+        }
+      }
+      if (tp > 0 && entry) {
+        const qa = tp >= 1 ? 1 : Math.max(0.12, Math.round(te * 8) / 8);   // in a few steps of light, so entries still share their writing
         /* Entries are not written here but queued, grouped by type size, style and colour, and written
            together below. Each entry is fitted to its own box, so written one at a time every entry
            would need its own size of type cut; sizes are rounded down to steps of 2% so entries share (4% steps
@@ -1051,8 +1123,8 @@ function draw() {
             const tx = x0 + t.x * ms;
             if (tx > vw || tx + t.w * ms < 0) continue;
             const cx = tx + t.w * ms / 2;
-            const key = t.s + t.c + size;
-            let q = queue.get(key); if (!q) queue.set(key, q = { st: t.s, c: t.c, size, ops: [] });
+            const key = t.s + t.c + size + (qa < 1 ? '@' + qa : '');
+            let q = queue.get(key); if (!q) queue.set(key, q = { st: t.s, c: t.c, size, a: qa, ops: [] });
             q.ops.push(t.t, cx, by);
           }
         }
@@ -1079,7 +1151,8 @@ function draw() {
   }
   g.globalAlpha = 1; g.textAlign = 'center';
   for (const q of queue.values()) {
-    g.font = (q.st === 'b' ? '600 ' : q.st === 'i' ? 'italic 400 ' : '400 ') + q.size + 'px ' + TEXT_FONT;
+    g.globalAlpha = q.a;
+    g.font =(q.st === 'b' ? '600 ' : q.st === 'i' ? 'italic 400 ' : '400 ') + q.size + 'px ' + TEXT_FONT;
     g.fillStyle = q.c === 'rubric' ? C.rubric : q.c === 'soft' ? C.inkSoft : C.ink;
     for (let i = 0; i < q.ops.length; i += 3) g.fillText(q.ops[i], q.ops[i + 1], q.ops[i + 2]);
   }
@@ -1090,8 +1163,12 @@ function draw() {
   }
   if (intro && intro.textA > 0.01) drawWelcome(g, ox, oy, s);
   if (moreToSet) dirty = true;
+  g.globalAlpha = 1;
+  if (turning) dirty = true;
   wasSettled = settled;
-  Sound.flush(vw, vh, shownWords ? turnedWords / shownWords : 0);
+  const progress = shownWords ? turnedWords / shownWords : 0;
+  zoomSound(shownWords ? progress : null, s, now);
+  Sound.flush(vw, vh, progress, ZS.dir);
   updateChrome();
 }
 
@@ -1175,8 +1252,81 @@ zoomEl.addEventListener('keydown', e => {
 /* ---------- definition card ---------- */
 const card = document.getElementById('card'), cardBody = document.getElementById('card-body');
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-function openCard(w) {
-  openWord = w; cardBody.textContent = '';
+/* ---------- a word opened in place ----------
+   Tapping a word opens it where it stands, never over the sheet: a brief gold glow, as in the opening, while it
+   turns into its whole entry, which grows to a size comfortable to read on this screen (so, zoomed further out,
+   larger against the sheet). The words around it are pushed aside to make room (pushOf, through slotOf) and
+   come back when it closes. Tapping it again closes it, as does tapping the paper or Escape. Under the entry,
+   a line: its frequency, the full entry at the source (this link must stay visible), its related words, a path
+   from it. The card element is filled too, out of sight, for screen readers. */
+const OPEN_MS = 560, CLOSE_MS = 380, opens = [];
+const PAPER_RGBA = (() => { const h = C.paper.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16);
+  return a => `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; })();
+let openHits = [];                                       // this drawing's tappable places on opened entries, in screen px
+const activeOpen = () => { const o = opens[opens.length - 1]; return o && !o.tc ? o : null; };
+/* How an opened word moves this one: out along the line from its centre, and a little smaller, like the lens.
+   u (1 at the edge of the room needed) goes to u + e^(-u/λ): always past the edge, by less and less further out,
+   never reordering (the map only grows). Pushed into the words beyond, the words would squeeze together along that
+   line by the map's slope, so each is shrunk by that slope too: none overlap, and they recover with distance.
+   Returns [dx, dy, scale] or null. */
+const PUSH_L = 2.2;
+function pushOf(w, b) {
+  let px = 0, py = 0, m = 1;
+  for (const o of opens) {
+    if (o.w === w || o.e <= 0) continue;
+    const hw = b.w / 2, hh = b.h / 2, dx = b.x + hw - o.x, dy = b.y + hh - o.y;
+    const ax = dx / (o.W / 2 + hw + o.pad), ay = dy / (o.H / 2 + hh + o.pad);
+    const u = Math.sqrt(Math.sqrt(ax ** 4 + ay ** 4));     // a rounded box: square corners funnelled the words beside them together
+    if (u > 12 || u < 1e-6) continue;
+    const ex = Math.exp(-u / PUSH_L), k = ((u + ex) / u - 1) * o.e;
+    px += dx * k; py += dy * k; m *= 1 - Math.min(0.6, 1.3 * ex / PUSH_L) * o.e;   // a little past the slope, for words pushed in on a slant
+  }
+  return px || py ? [px, py, m] : null;
+}
+function openCard(w, cell) {
+  const cur = activeOpen();
+  if (cur && cur.w === w) return;
+  if (cur) shut(cur);
+  const s = cam.s, sl = slotBase(w), T = w.TO || (w.TO = entryTokens(w, true));
+  const maxW = Math.min(vw * 0.86, 640), units = T.reduce((a, t) => a + t.u + 0.26, 0);
+  let D = clamp(Math.min(vw, vh) * 0.034, 17, 24), lines = null, W = 0;
+  for (;;) {                                             // a comfortable size, as wide as it is tall twice and a half, smaller if it would not fit
+    W = clamp(Math.sqrt(units * D * D * 1.16 * 2.5), Math.min(maxW, 240), maxW);
+    lines = wrap(T, D, W);
+    if (lines && lines.length * D * 1.16 + D * 2 <= vh * 0.62) break;
+    if (D <= 13) { lines = lines || wrap(T, D, maxW); break; }
+    D = Math.max(13, D * 0.92);
+  }
+  if (!lines) return;
+  let BW = 0; for (const l of lines) if (l.length) BW = Math.max(BW, l[l.length - 1].x + l[l.length - 1].w);
+  // The line under it, set now: frequency, then the links, wrapping if the entry is narrow.
+  const fs = D * 0.62, items = [];
+  if (w.r > 0) items.push({ t: LBL.rank(w.r), c: 'soft' });
+  items.push({ t: LBL.full(dict.source) + ' ↗', c: 'rubric', act: () => window.open(dict.entry_url.replace('{w}', encodeURIComponent(w.w)), '_blank', 'noopener') });
+  items.push({ t: '≈ ' + LBL.related, c: 'rubric', act: () => kinFrom(w, vw / 2, vh / 2) });
+  items.push({ t: '→ Path', c: 'rubric', act: () => { pathA.value = w.w; pathB.value = ''; closeCard(); showPath(true); } });
+  ctx.font = `italic 400 ${fs}px ${TEXT_FONT}`;
+  let fx = 0, fl = 0; const gap = fs * 1.1;
+  for (const it of items) {
+    it.w = ctx.measureText(it.t).width;
+    if (fx > 0 && fx + it.w > Math.max(BW, 200)) { fl++; fx = 0; }
+    it.x = fx; it.l = fl; fx += it.w + gap; BW = Math.max(BW, fx - gap);
+  }
+  const TH = lines.length * D * 1.16, FH = fs * 0.7 + (fl + 1) * fs * 1.45, BH = TH + FH;
+  const o = { w, x: sl.x + sl.w / 2, y: sl.y + sl.h / 2, s0: s, D, lines, items, fs, BW, BH, TH,
+              W: BW / s, H: BH / s, pad: D * 0.7 / s, m0: clamp(sl.w * s / BW, 0.08, 1), t0: performance.now(), tc: 0, e: 0, e0: 0 };
+  opens.push(o); w.openO = o; openWord = w;
+  // Brought into view if it would not fit where it is.
+  if (cell) {
+    const ins = insets(), m = 12, cx = vw / 2 + (o.x + cell.dx - cam.x) * s, cy = vh / 2 + (o.y + cell.dy - cam.y) * s;
+    const hx = BW / 2 + D * 0.7, hy = BH / 2 + D * 0.7;
+    let sx = 0, sy = 0;
+    if (cx - hx < m) sx = cx - hx - m; else if (cx + hx > vw - m) sx = cx + hx - (vw - m);
+    if (cy - hy < ins.top + m) sy = cy - hy - ins.top - m; else if (cy + hy > vh - ins.bottom - m) sy = cy + hy - (vh - ins.bottom - m);
+    if (sx || sy) animTo({ x: cam.x + sx / s, y: cam.y + sy / s, s }, 520);
+  }
+  // For screen readers.
+  cardBody.textContent = '';
   cardBody.append(el('h2', '', w.w));
   for (const sec of w.P) {
     cardBody.append(el('div', 'pos', (LBL.posLong[sec.pos] || sec.pos) + (LBL.genderLong[sec.g] ? ', ' + LBL.genderLong[sec.g] : '')));
@@ -1185,18 +1335,58 @@ function openCard(w) {
     cardBody.append(ol);
     if (sec.more) cardBody.append(el('p', 'more', LBL.more(sec.more, dict.source)));
   }
-  const foot = el('footer');
-  if (w.r > 0) foot.append(el('span', '', LBL.rank(w.r)));
   const a = el('a', '', LBL.full(dict.source)); a.href = dict.entry_url.replace('{w}', encodeURIComponent(w.w)); a.target = '_blank'; a.rel = 'noopener';
-  foot.append(a);
-  const kin = el('button', 'cardlink', '≈ ' + LBL.related); kin.type = 'button'; kin.addEventListener('click', () => kinFrom(w, vw / 2, vh / 2));
-  const from = el('button', 'cardlink', '→ Path'); from.type = 'button'; from.title = 'Find a path from this word';
-  from.addEventListener('click', () => { pathA.value = w.w; pathB.value = ''; closeCard(); showPath(true); });
-  foot.append(kin, from); cardBody.append(foot);
-  if (card.hidden) Sound.ui('open');
-  card.hidden = false; card.scrollTop = 0; dirty = true;
+  cardBody.append(a);
+  card.hidden = false;
+  Sound.ui('open'); dirty = true;
 }
-function closeCard() { if (card.hidden) return; card.hidden = true; openWord = null; dirty = true; Sound.ui('close'); }
+function shut(o) { if (!o.tc) { o.e0 = o.e; o.tc = performance.now(); } }
+function closeCard(now = false) {                       // now: at once, as when the words themselves change
+  const o = activeOpen();
+  if (now) { for (const q of opens) q.w.openO = null; opens.length = 0; }
+  card.hidden = true; openWord = null; dirty = true;
+  if (o) { if (!now) shut(o); Sound.ui('close'); }
+}
+function tickOpens(now) {
+  for (let i = opens.length - 1; i >= 0; i--) {
+    const o = opens[i];
+    o.e = REDUCED ? (o.tc ? 0 : 1) : o.tc ? o.e0 * (1 - smooth(0, CLOSE_MS, now - o.tc)) : smooth(0, OPEN_MS, now - o.t0);
+    if (o.tc && o.e <= 0) { if (o.w.openO === o) o.w.openO = null; opens.splice(i, 1); dirty = true; continue; }
+    if (o.tc || now - o.t0 < 1800) dirty = true;        // growing, shrinking or glowing
+  }
+}
+function drawOpen(g, o, cx, cy, s, now) {               // an opened entry, centred on its word's place on the screen
+  const e = o.e; if (e <= 0.003) return;
+  const k = (s / o.s0) * (o.m0 + (1 - o.m0) * e), BW = o.BW * k, BH = o.BH * k, x0 = cx - BW / 2, y0 = cy - BH / 2;
+  const t = now - o.t0, ga = o.tc || REDUCED ? 0 : smooth(0, 200, t) * (1 - smooth(450, 1700, t));
+  if (ga > 0.003) {                                      // the opening's glow, briefly
+    const R = Math.max(BW, BH) * 0.85, gr = g.createRadialGradient(cx, cy, R * 0.08, cx, cy, R);
+    gr.addColorStop(0, 'rgba(226,170,80,.62)'); gr.addColorStop(0.5, 'rgba(200,134,56,.26)'); gr.addColorStop(1, 'rgba(170,104,40,0)');
+    g.globalAlpha = ga; g.fillStyle = gr; g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  }
+  const pad = o.D * 0.5 * k;                             // a breath of clean paper under it, fading out at its edges: no card
+  g.save(); g.translate(cx, cy); g.scale(BW / 2 + 3 * pad, BH / 2 + 3 * pad);
+  const pg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  pg.addColorStop(0, PAPER_RGBA(0.6)); pg.addColorStop(0.7, PAPER_RGBA(0.5)); pg.addColorStop(1, PAPER_RGBA(0));
+  g.globalAlpha = e; g.fillStyle = pg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
+  const d = o.D * k, lh = d * 1.16;
+  if (d < 2) return;
+  g.globalAlpha = e; g.textAlign = 'center';
+  o.lines.forEach((line, li) => { for (const tk of line) {
+    g.font = (tk.s === 'b' ? '600 ' : tk.s === 'i' ? 'italic 400 ' : '400 ') + d.toFixed(2) + 'px ' + TEXT_FONT;
+    g.fillStyle = tk.c === 'rubric' ? C.rubric : tk.c === 'soft' ? C.inkSoft : C.ink;
+    g.fillText(tk.t, x0 + (tk.x + tk.w / 2) * k, y0 + (li + 0.78) * lh);
+  } });
+  const fs = o.fs * k, fy = y0 + o.TH * k + fs * 0.7;
+  g.font = `italic 400 ${fs.toFixed(2)}px ${TEXT_FONT}`; g.textAlign = 'left';
+  for (const it of o.items) {
+    const ix = x0 + it.x * k, iy = fy + (it.l + 0.85) * fs * 1.45;
+    g.fillStyle = it.c === 'rubric' ? C.rubric : C.inkSoft; g.fillText(it.t, ix, iy);
+    if (it.act && !o.tc && e > 0.9) openHits.push({ x: ix - 4, y: iy - fs * 1.1, w: it.w * k + 8, h: fs * 1.6, act: it.act });
+  }
+  if (!o.tc && e > 0.9) openHits.push({ x: x0 - pad, y: y0 - pad, w: BW + 2 * pad, h: BH + 2 * pad, act: () => closeCard() });   // the rest of it: closes
+  g.textAlign = 'center'; g.globalAlpha = 1;
+}
 document.getElementById('close').addEventListener('click', closeCard);
 
 /* ---------- the opening ----------
@@ -1492,7 +1682,26 @@ const Sound = (() => {
      without touching what is saved. V(k) is the value in use. */
   const MORPH_KEYS = ['tone', 'mid', 'reverb', 'ring', 'bright', 'attack', 'gain', 'pitch', 'spread', 'curve', 'focus', 'wave'];
   let live = null;
-  const V = k => live && k in live ? live[k] : P[k];
+  /* The zoom and the sound (ZOOM_SOUND, set from outside with setZoom). `depth` is how far into the turning the
+     view is: 0 nothing turned, 1 all of it.
+       depth     deeper is slower: the attack lengthens and the notes ring longer and darker; toward the edge of
+                 the turning they are quick, short and bright (prickly). Shaped around whatever sound is set.
+       attack    the zoom sets the attack alone (3 ms to 450 ms); the rest drifts between textures over time.
+       textures  the zoom moves through the textures (the blend is made outside and handed to morph).
+       off       the sound as set. */
+  let zmode = 'depth', depth = 0.5;
+  const base = k => live && k in live ? live[k] : P[k];
+  const V = k => {
+    const v = base(k);
+    if (zmode === 'attack' && k === 'attack') return 3 * Math.pow(150, depth);   // even steps to the ear
+    if (zmode !== 'depth') return v;
+    if (k === 'attack') return clamp(v * (0.25 + 1.55 * depth) + 140 * depth, 0, 600);
+    const d = Math.round(depth * 6) / 6;                // ring and brightness in steps: each note is made once and kept by them
+    if (k === 'ring') return v * (0.55 + 1.25 * d);
+    if (k === 'bright') return clamp(v * (1.6 - d) + 0.05 * (1 - d), 0.02, 0.6);
+    return v;
+  };
+  function setZoom(mode, d) { zmode = mode; depth = clamp(d, 0, 1); }
   function noteHz(step) {                                // a turning note's pitch from the scale, key and octave in use
     const pickNext = live && live._notes && Math.random() < live._notes.w;   // drifting: this note from the next texture?
     const N = k => live && live._notes ? (pickNext ? live._notes.b : live._notes.a)[k] ?? P[k] : P[k];
@@ -1617,7 +1826,10 @@ const Sound = (() => {
     const e = { up, x, y };
     if (pending.length < 48) pending.push(e); else pending[Math.floor(Math.random() * 48)] = e;
   }
-  function flush(w, h, progress) {                      // a few of this drawing's turns; progress: share of the view turned
+  /* A few of this drawing's turns; progress: share of the view turned. dir: the zoom's direction (1 in, -1 out,
+     kept from the last zoom while panning), which picks the note for every turn, so one motion is one sound;
+     0 before any zoom, when each word's own way picks it. */
+  function flush(w, h, progress, dir = 0) {
     if (!pending.length) return;
     const now = performance.now(), n = pending.length, k = Math.min(n, now - lastFlush < 60 ? 1 : P.voices);
     const v = Math.pow(Math.sin(Math.PI * clamp(progress, 0, 1)), V('curve'));   // volume: 0 at both ends of the turning, 1 halfway
@@ -1628,7 +1840,7 @@ const Sound = (() => {
       const pan = (e.x / w * 2 - 1) * 0.6, at = j * 0.035 + Math.random() * 0.02;
       const r = Math.hypot(e.x / w * 2 - 1, e.y / h * 2 - 1);                // 0 at the centre of the screen, 1 at the middle of an edge
       const near = 0.05 + 0.95 * Math.exp(-((r / V('focus')) ** 2));        // full volume at the centre, a whisper at the edges
-      turnNote(e.up, high, V('gain') * v * near / Math.sqrt(k), pan, at);
+      turnNote(dir ? dir > 0 : e.up, high, V('gain') * v * near / Math.sqrt(k), pan, at);
     }
     pending.length = 0;
   }
@@ -1673,17 +1885,20 @@ const Sound = (() => {
     if (!wake()) return;
     for (let j = 0; j < 6; j++) turnNote(true, j / 5, V('gain'), (j / 5 * 2 - 1) * 0.6, j * 0.09, true);   // heard even with Sound off
   }
+  /* The controls' small sounds: in the words' own voice (the sound that is set: its scale, key, timbre and attack),
+     and as soft as one word turning quietly, never louder than the words (Sam, 30 Nov 2026). */
   function ui(kind) {
     if (!wake()) return;
-    const P = pluck;
-    if (kind === 'on') { P(9, { gain: 0.12, level: 1 }); P(11, { gain: 0.14, at: 0.06, level: 2 }); }
-    else if (kind === 'off') { P(11, { gain: 0.12, level: 1 }); P(9, { gain: 0.12, at: 0.06, level: 1 }); }
-    else if (kind === 'menu') P(10, { gain: 0.12, level: 1 });
-    else if (kind === 'open') { P(7, { gain: 0.16, level: 2 }); P(12, { gain: 0.08, at: 0.05, level: 2 }); }
-    else if (kind === 'close') P(5, { gain: 0.12, level: 1 });
+    const gain = V('gain') * 0.35, base = 4 + Math.round(V('pitch'));
+    const N = (step, at = 0, pan = 0) => voice(string(0, 4, noteHz(base + step)), gain, pan, at, V('attack') / 1000);
+    if (kind === 'on') { N(1); N(3, 0.07); }
+    else if (kind === 'off') { N(3); N(1, 0.07); }
+    else if (kind === 'menu') N(2);
+    else if (kind === 'open') { N(1); N(4, 0.06); }
+    else if (kind === 'close') N(0);
     else if (kind === 'up' || kind === 'down') {
-      const notes = kind === 'up' ? [5, 7, 9, 10, 12] : [12, 10, 9, 7, 5];
-      notes.forEach((i, j) => P(i, { gain: 0.1, at: j * 0.05, level: 2, pan: (kind === 'up' ? -1 : 1) * (0.4 - j * 0.2) }));
+      const notes = kind === 'up' ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0];
+      notes.forEach((i, j) => N(i, j * 0.06, (kind === 'up' ? -1 : 1) * (0.4 - j * 0.2)));
     }
   }
   function letter(i, n, g, pan = 0.3) {                  // each letter's own note: up the scale from A to Z, then gently down
@@ -1722,7 +1937,8 @@ const Sound = (() => {
     midF.gain.setTargetAtTime(V('mid'), t, 0.2);
     if (reverb) wet.gain.setTargetAtTime(V('reverb'), t, 0.2);
   }
-  return { wake, flip, flush, ui, begin, letter, wind: windStart, hush, setOn, setReverb, set, test, demo, morph, MORPH_KEYS, NOTE_KEYS, SCALES, P, DEFAULTS,
+  return { wake, flip, flush, ui, begin, letter, wind: windStart, hush, setOn, setReverb, set, test, demo, morph, setZoom, MORPH_KEYS, NOTE_KEYS, SCALES, P, DEFAULTS,
+           turnMs: () => V('attack'),
            get on() { return on; }, get reverb() { return reverb; }, get drifting() { return !!live; } };
 })();
 for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, () => Sound.wake(), { capture: true, passive: true });
@@ -1818,11 +2034,13 @@ function wordAt(cell, wx, wy) {
   return null;
 }
 function handleTap(px, py) {
+  for (const h of openHits) if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) { h.act(); return; }   // an opened entry's links, or itself
   const wx = cam.x + (px - vw / 2) / cam.s, wy = cam.y + (py - vh / 2) / cam.s;
   const cell = cellAt(wx, wy), w = wordAt(cell, wx, wy);
   if (w) {
     const sl = slotOf(w);
-    if (sl.h * 0.8 * cam.s >= 9) { openCard(w); return; }
+    if (w === openWord) { closeCard(); return; }
+    if (sl.h * 0.8 * cam.s >= 9) { openCard(w, cell); return; }
     if (cam.s >= letterS * 0.7) {             // fly to the word, far enough in that its entry shows
       let turn = cell.r.flip[layoutTo] * 1.04;                   // far enough in that its entry has turned
       if (!together) turn = Math.max(turnFrom(cell.r) * 1.08, 6.4 / entryFor(w, w.L[layoutTo]).d);   // it will be at the centre, so it turns first; and readable
@@ -1838,7 +2056,7 @@ window.addEventListener('keydown', e => {
     else if ((e.key === 'Enter' || e.key === ' ') && intro.phase === 'wait') { e.preventDefault(); introPress(); }
     return;
   }
-  if (e.key === 'Escape') { if (!card.hidden) closeCard(); else if (path) pathClose(); else if (focus) focusClose(); return; }
+  if (e.key === 'Escape') { if (activeOpen()) closeCard(); else if (path) pathClose(); else if (focus) focusClose(); return; }
   if (e.target !== document.body && e.target !== canvas) return;
   const step = 90 / cam.s;
   if (e.key === 'ArrowLeft') cam.x -= step; else if (e.key === 'ArrowRight') cam.x += step;
@@ -1970,6 +2188,7 @@ async function loadDictionary(d) {
 /* Set out the words that are in view under the current settings: choose each word's sections,
    file the words under their letters, and pack every letter. */
 function arrange() {
+  if (opens.length) closeCard(true);                     // the words are moving to new places: an opened one closes at once
   const grp = groupNow(), by = new Map(LETTERS.map(l => [l, []])), members = grp && grp.members, inTopic = [];
   let count = 0;
   for (const w of allWords) {
@@ -2065,12 +2284,16 @@ const TUNE = [
   ['turnFirst', 'First ring size', 0, 400, 2, v => Math.round(v) + ' px'],
   ['turnShape', 'Ring shape', 0, 1, 0.05, v => v < 0.03 ? 'circle' : v > 0.97 ? 'screen-shaped' : v.toFixed(2)],
   ['turnFloor', 'Turn when text is at least', 2, 12, 0.5, v => v.toFixed(1) + ' px'],
+  ['turnTimed', 'Animate the turn, at the sound’s attack (off: instant)', 'toggle'],
+  ['turnPoint', 'Word shrinks to a point (off: crossfade)', 'toggle'],
   ['Presets'],
   ['presetList', 'custom'],
   ['Textures'],
   ['texList', 'custom'],
   ['texDrift', 'Drift between textures', 'toggle'],
   ['texMinutes', 'Minutes per texture', 0.25, 10, 0.25, v => v.toFixed(2) + ' min'],
+  ['Sound and zoom'],
+  ['zoomSound', 'custom'],
   ['Lens'],
   ['lensStrength', 'Lens strength', 0.1, 1.6, 0.05, v => '+' + Math.round(v * 100) + '% at the centre'],
   ['lensSize', 'Lens size', 0.08, 0.7, 0.01, v => Math.round(v * 100) + '% of screen'],
@@ -2133,13 +2356,17 @@ const TEX = { list: TEX_BUILT_IN.map(t => ({ name: t.name, v: { ...t.v } })), dr
 try { Object.assign(TEX, JSON.parse(localStorage.getItem('dictionarium.textures') || '{}')); } catch (e) {}
 const saveTex = () => { try { localStorage.setItem('dictionarium.textures', JSON.stringify(TEX)); } catch (e) {} };
 let driftT0 = performance.now();
-setInterval(() => {
-  if (!TEX.drift || TEX.list.length < 2) { if (Sound.drifting) Sound.morph(null); return; }
-  const n = TEX.list.length, pos = ((performance.now() - driftT0) / (TEX.minutes * 60000)) % n, i = Math.floor(pos), f = pos - i, w = f * f * (3 - 2 * f);
+function texAt(pos) {                                   // the blend at a place along the textures: 2.5 is halfway from the third to the fourth
+  const n = TEX.list.length, i = Math.floor(pos) % n, f = pos - Math.floor(pos), w = f * f * (3 - 2 * f);
   const a = TEX.list[i].v, b = TEX.list[(i + 1) % n].v, out = {};
   for (const k of Sound.MORPH_KEYS) { const x = a[k] ?? Sound.P[k], y = b[k] ?? Sound.P[k]; out[k] = x + (y - x) * w; }
   out._notes = { a, b, w };                             // scale, key and octave: each note from one texture or the next
-  Sound.morph(out);
+  return out;
+}
+setInterval(() => {                                     // drifting with time; under 'attack' the zoom keeps the attack and this the rest
+  if (ZOOM_SOUND.mode === 'textures') { if (TEX.list.length < 2 && Sound.drifting) Sound.morph(null); return; }   // the zoom moves through them
+  if (!(TEX.drift || ZOOM_SOUND.mode === 'attack') || TEX.list.length < 2) { if (Sound.drifting) Sound.morph(null); return; }
+  Sound.morph(texAt(((performance.now() - driftT0) / (TEX.minutes * 60000)) % TEX.list.length));
 }, 200);
 const tuneEl = document.getElementById('tune'), tuneBtn = document.getElementById('tune-btn'), tuneRows = document.getElementById('tune-rows');
 const tuneInputs = {};
@@ -2163,6 +2390,8 @@ const TOGGLES = {                                        // switch rows: get, se
   glowWide: [() => GLOW.wide, v => setGlow('wide', v), true],
   lensOne: [() => LENS.one, v => setLens('one', v), false],
   glowWhole: [() => GLOW.whole, v => setGlow('whole', v), false],
+  turnTimed: [() => TURNANIM.timed, v => setTurnAnim('timed', v), true],
+  turnPoint: [() => TURNANIM.point, v => setTurnAnim('point', v), true],
 };
 /* The rows are grouped by their headings. The ▾ beside Sound shows every group but the lens; the ▾ beside Lens
    shows only the lens. */
@@ -2170,7 +2399,7 @@ let tuneSec = null;
 for (const [key, label, min, max, step, fmt] of TUNE) {
   if (!label) { tuneSec = el('div', 'sec'); tuneSec.dataset.sec = key === 'Lens' ? 'lens' : key.startsWith('Zoom') ? 'zoom' : 'sound'; tuneSec.append(el('h3', '', key)); tuneRows.append(tuneSec); continue; }
   const box = tuneSec;                                    // this group's rows go in its own box
-  if (label === 'custom') { box.append(key === 'presetList' ? presetBlock() : texBlock()); continue; }
+  if (label === 'custom') { box.append(key === 'presetList' ? presetBlock() : key === 'zoomSound' ? zoomBlock() : texBlock()); continue; }
   if (min === 'toggle') {                                 // a switch row: the glide on or off
     const [get, set] = TOGGLES[key], row = el('div', 'row'), b = el('button', 'switch', onOff(get())); b.type = 'button';
     b.setAttribute('aria-pressed', String(!!get()));
@@ -2213,6 +2442,24 @@ function presetBlock() {                                // the presets, folded a
     const row = el('div', 'texrow'); row.append(b); list.append(row);
   }
   box.append(open, list);
+  return box;
+}
+function zoomBlock() {                                  // how the zoom shapes the sound: one of four
+  const box = el('div', 'tex'), note = el('p', 'texnote'), btns = [];
+  const show = () => {
+    for (const [b, id] of btns) b.setAttribute('aria-pressed', String(id === ZOOM_SOUND.mode));
+    note.textContent = ZOOM_MODES.find(m => m[0] === ZOOM_SOUND.mode)[2];
+  };
+  for (const [id, name] of ZOOM_MODES) {
+    const b = el('button', 'texname', name); b.type = 'button';
+    b.addEventListener('click', () => {
+      ZOOM_SOUND.mode = id; ZS.pos = -1; driftT0 = performance.now(); dirty = true;
+      try { localStorage.setItem('dictionarium.zoomsound', JSON.stringify(ZOOM_SOUND)); } catch (e) {}
+      show(); Sound.ui('menu');
+    });
+    const row = el('div', 'texrow'); row.append(b); box.append(row); btns.push([b, id]);
+  }
+  box.append(note); show();
   return box;
 }
 function texBlock() {                                   // the list of saved textures: use one, or let it go; and save the current sound
