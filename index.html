@@ -1034,8 +1034,19 @@ function draw() {
       const sl = slotOf(w);
       let x = ox + (sl.x + dx) * s, y = oy + (sl.y + dy) * s, ww = sl.w * s, hh = sl.h * s, lm = 1;
       if (w.openO && w.openO.e > 0) {                   // opened: the word shrinks away as its entry grows out of it
-        const o = w.openO, k = 1 - o.e, cx = ox + (o.x + dx) * s, cy = oy + (o.y + dy) * s;
-        if (k > 0.02 && hh * 0.8 * k >= 2) {
+        const o = w.openO, k = 1 - o.e, cx = ox + (o.x + dx) * s, cy = oy + (o.y + dy) * s, E = o.fromE;
+        if (E && k > 0.02) {                            // it was already its entry: that entry fades as the larger one comes forward
+          const d = E.d * s, lh = d * 1.16, x0 = x + ww * 0.04, y0 = y + (hh - E.lines.length * lh) / 2;
+          if (d >= 2) {
+            g.globalAlpha = k * ca;
+            E.lines.forEach((line, li) => { for (const t of line) {
+              g.font = (t.s === 'b' ? '600 ' : t.s === 'i' ? 'italic 400 ' : '400 ') + d.toFixed(2) + 'px ' + TEXT_FONT;
+              g.fillStyle = t.c === 'rubric' ? C.rubric : t.c === 'soft' ? C.inkSoft : C.ink;
+              g.fillText(t.t, x0 + t.x * s + t.w * s / 2, y0 + (li + 0.78) * lh);
+            } });
+            lastFont = ''; g.fillStyle = C.ink;
+          }
+        } else if (k > 0.02 && hh * 0.8 * k >= 2) {
           g.globalAlpha = k * ca; g.font = `${(hh * 0.8 * k).toFixed(1)}px ${WORD_FONT}`; lastFont = ''; g.fillStyle = C.rubric;
           g.fillText(w.w, x + ww / 2, y + hh * (0.5 + 0.24 * k));
         }
@@ -1265,11 +1276,12 @@ const PAPER_RGBA = (() => { const h = C.paper.replace('#', ''), n = parseInt(h.l
 let openHits = [];                                       // this drawing's tappable places on opened entries, in screen px
 const activeOpen = () => { const o = opens[opens.length - 1]; return o && !o.tc ? o : null; };
 /* How an opened word moves this one: out along the line from its centre, and a little smaller, like the lens.
-   u (1 at the edge of the room needed) goes to u + e^(-u/λ): always past the edge, by less and less further out,
-   never reordering (the map only grows). Pushed into the words beyond, the words would squeeze together along that
+   u (1 at the edge of the room needed) goes to u + a·e^(-u/λ): at or near the edge, by less and less further out,
+   never reordering (the map only grows while a ≤ λ). Pushed into the words beyond, the words would squeeze together along that
    line by the map's slope, so each is shrunk by that slope too: none overlap, and they recover with distance.
-   Returns [dx, dy, scale] or null. */
-const PUSH_L = 2.2;
+   a just under 1 lets the nearest words keep part of the margin; λ sets how far out the push reaches
+   (2.2 pushed the sheet too far away). Returns [dx, dy, scale] or null. */
+const PUSH_L = 1.4, PUSH_A = 0.9;
 function pushOf(w, b) {
   let px = 0, py = 0, m = 1;
   for (const o of opens) {
@@ -1278,7 +1290,7 @@ function pushOf(w, b) {
     const ax = dx / (o.W / 2 + hw + o.pad), ay = dy / (o.H / 2 + hh + o.pad);
     const u = Math.sqrt(Math.sqrt(ax ** 4 + ay ** 4));     // a rounded box: square corners funnelled the words beside them together
     if (u > 12 || u < 1e-6) continue;
-    const ex = Math.exp(-u / PUSH_L), k = ((u + ex) / u - 1) * o.e;
+    const ex = PUSH_A * Math.exp(-u / PUSH_L), k = ex / u * o.e;
     px += dx * k; py += dy * k; m *= 1 - Math.min(0.6, 1.3 * ex / PUSH_L) * o.e;   // a little past the slope, for words pushed in on a slant
   }
   return px || py ? [px, py, m] : null;
@@ -1288,8 +1300,11 @@ function openCard(w, cell) {
   if (cur && cur.w === w) return;
   if (cur) shut(cur);
   const s = cam.s, sl = slotBase(w), T = w.TO || (w.TO = entryTokens(w, true));
-  const maxW = Math.min(vw * 0.86, 640), units = T.reduce((a, t) => a + t.u + 0.26, 0);
-  let D = clamp(Math.min(vw, vh) * 0.034, 17, 24), lines = null, W = 0;
+  // Already showing as its entry (zoomed in past the turn): that entry comes forward, a little larger, instead
+  // of the word turning again.
+  const fromE = w.tp > 0.5 && w.E[layoutTo] || null, d0 = fromE ? fromE.d * s : 0;
+  let D = Math.max(clamp(Math.min(vw, vh) * 0.034, 17, 24), d0 * 1.25), lines = null, W = 0;
+  const maxW = D > 24 ? vw * 0.86 : Math.min(vw * 0.86, 640), units = T.reduce((a, t) => a + t.u + 0.26, 0);
   for (;;) {                                             // a comfortable size, as wide as it is tall twice and a half, smaller if it would not fit
     W = clamp(Math.sqrt(units * D * D * 1.16 * 2.5), Math.min(maxW, 240), maxW);
     lines = wrap(T, D, W);
@@ -1314,14 +1329,16 @@ function openCard(w, cell) {
   }
   const TH = lines.length * D * 1.16, FH = fs * 0.7 + (fl + 1) * fs * 1.45, BH = TH + FH;
   const o = { w, x: sl.x + sl.w / 2, y: sl.y + sl.h / 2, s0: s, D, lines, items, fs, BW, BH, TH,
-              W: BW / s, H: BH / s, pad: D * 0.7 / s, m0: clamp(sl.w * s / BW, 0.08, 1), t0: performance.now(), tc: 0, e: 0, e0: 0 };
+              W: BW / s, H: BH / s, pad: D * 0.7 / s, m0: clamp(fromE ? d0 / D : sl.w * s / BW, 0.08, 1), fromE,
+              t0: performance.now(), tc: 0, e: 0, e0: 0 };
   opens.push(o); w.openO = o; openWord = w;
   // Brought into view if it would not fit where it is.
   if (cell) {
     const ins = insets(), m = 12, cx = vw / 2 + (o.x + cell.dx - cam.x) * s, cy = vh / 2 + (o.y + cell.dy - cam.y) * s;
     const hx = BW / 2 + D * 0.7, hy = BH / 2 + D * 0.7;
+    const zs = document.getElementById('zoom'), left = zs.hidden ? m : zs.getBoundingClientRect().right + 4;   // clear of the zoom slider
     let sx = 0, sy = 0;
-    if (cx - hx < m) sx = cx - hx - m; else if (cx + hx > vw - m) sx = cx + hx - (vw - m);
+    if (cx - hx < left) sx = cx - hx - left; else if (cx + hx > vw - m) sx = cx + hx - (vw - m);
     if (cy - hy < ins.top + m) sy = cy - hy - ins.top - m; else if (cy + hy > vh - ins.bottom - m) sy = cy + hy - (vh - ins.bottom - m);
     if (sx || sy) animTo({ x: cam.x + sx / s, y: cam.y + sy / s, s }, 520);
   }
@@ -1358,7 +1375,7 @@ function tickOpens(now) {
 function drawOpen(g, o, cx, cy, s, now) {               // an opened entry, centred on its word's place on the screen
   const e = o.e; if (e <= 0.003) return;
   const k = (s / o.s0) * (o.m0 + (1 - o.m0) * e), BW = o.BW * k, BH = o.BH * k, x0 = cx - BW / 2, y0 = cy - BH / 2;
-  const t = now - o.t0, ga = o.tc || REDUCED ? 0 : smooth(0, 200, t) * (1 - smooth(450, 1700, t));
+  const t = now - o.t0, ga = o.tc || REDUCED ? 0 : (o.fromE ? 0.45 : 1) * smooth(0, 200, t) * (1 - smooth(450, 1700, t));
   if (ga > 0.003) {                                      // the opening's glow, briefly
     const R = Math.max(BW, BH) * 0.85, gr = g.createRadialGradient(cx, cy, R * 0.08, cx, cy, R);
     gr.addColorStop(0, 'rgba(226,170,80,.62)'); gr.addColorStop(0.5, 'rgba(200,134,56,.26)'); gr.addColorStop(1, 'rgba(170,104,40,0)');
