@@ -1034,19 +1034,8 @@ function draw() {
       const sl = slotOf(w);
       let x = ox + (sl.x + dx) * s, y = oy + (sl.y + dy) * s, ww = sl.w * s, hh = sl.h * s, lm = 1;
       if (w.openO && w.openO.e > 0) {                   // opened: the word shrinks away as its entry grows out of it
-        const o = w.openO, k = 1 - o.e, cx = ox + (o.x + dx) * s, cy = oy + (o.y + dy) * s, E = o.fromE;
-        if (E && k > 0.02) {                            // it was already its entry: that entry fades as the larger one comes forward
-          const d = E.d * s, lh = d * 1.16, x0 = x + ww * 0.04, y0 = y + (hh - E.lines.length * lh) / 2;
-          if (d >= 2) {
-            g.globalAlpha = k * ca;
-            E.lines.forEach((line, li) => { for (const t of line) {
-              g.font = (t.s === 'b' ? '600 ' : t.s === 'i' ? 'italic 400 ' : '400 ') + d.toFixed(2) + 'px ' + TEXT_FONT;
-              g.fillStyle = t.c === 'rubric' ? C.rubric : t.c === 'soft' ? C.inkSoft : C.ink;
-              g.fillText(t.t, x0 + t.x * s + t.w * s / 2, y0 + (li + 0.78) * lh);
-            } });
-            lastFont = ''; g.fillStyle = C.ink;
-          }
-        } else if (k > 0.02 && hh * 0.8 * k >= 2) {
+        const o = w.openO, k = 1 - o.e, cx = ox + (o.x + dx) * s, cy = oy + (o.y + dy) * s;
+        if (!o.fromE && k > 0.02 && hh * 0.8 * k >= 2) {   // (an entry that was already showing is drawn whole by drawOpen)
           g.globalAlpha = k * ca; g.font = `${(hh * 0.8 * k).toFixed(1)}px ${WORD_FONT}`; lastFont = ''; g.fillStyle = C.rubric;
           g.fillText(w.w, x + ww / 2, y + hh * (0.5 + 0.24 * k));
         }
@@ -1279,14 +1268,18 @@ const activeOpen = () => { const o = opens[opens.length - 1]; return o && !o.tc 
    u (1 at the edge of the room needed) goes to u + a·e^(-u/λ): at or near the edge, by less and less further out,
    never reordering (the map only grows while a ≤ λ). Pushed into the words beyond, the words would squeeze together along that
    line by the map's slope, so each is shrunk by that slope too: none overlap, and they recover with distance.
-   a just under 1 lets the nearest words keep part of the margin; λ sets how far out the push reaches
-   (2.2 pushed the sheet too far away). Returns [dx, dy, scale] or null. */
-const PUSH_L = 1.4, PUSH_A = 0.9;
+   a just under 1 lets the nearest words keep part of the margin; λ sets how far out the push reaches. λ is a
+   setting ("How far the words are pushed"): Sam found 2.2 too far and asked for the default halfway to 1.4.
+   a goes with it, 0.9 at 1.4 to 1 at 2.2. Returns [dx, dy, scale] or null. */
+const PUSH_DEFAULTS = { reach: 1.8 }, PUSH = { ...PUSH_DEFAULTS };
+try { Object.assign(PUSH, JSON.parse(localStorage.getItem('dictionarium.push') || '{}')); } catch (e) {}
+const setPush = (k, v) => { PUSH[k] = v; dirty = true; try { localStorage.setItem('dictionarium.push', JSON.stringify(PUSH)); } catch (e) {} };
 function pushOf(w, b) {
+  const PUSH_L = PUSH.reach, PUSH_A = Math.min(PUSH_L, clamp(0.9 + (PUSH_L - 1.4) / 8, 0.8, 1));
   let px = 0, py = 0, m = 1;
   for (const o of opens) {
     if (o.w === w || o.e <= 0) continue;
-    const hw = b.w / 2, hh = b.h / 2, dx = b.x + hw - o.x, dy = b.y + hh - o.y;
+    const hw = b.w / 2, hh = b.h / 2, dx = b.x + hw - o.px, dy = b.y + hh - o.py;
     const ax = dx / (o.W / 2 + hw + o.pad), ay = dy / (o.H / 2 + hh + o.pad);
     const u = Math.sqrt(Math.sqrt(ax ** 4 + ay ** 4));     // a rounded box: square corners funnelled the words beside them together
     if (u > 12 || u < 1e-6) continue;
@@ -1300,22 +1293,33 @@ function openCard(w, cell) {
   if (cur && cur.w === w) return;
   if (cur) shut(cur);
   const s = cam.s, sl = slotBase(w), T = w.TO || (w.TO = entryTokens(w, true));
-  // Already showing as its entry (zoomed in past the turn): that entry comes forward, a little larger, instead
-  // of the word turning again.
-  const fromE = w.tp > 0.5 && w.E[layoutTo] || null, d0 = fromE ? fromE.d * s : 0;
-  let D = Math.max(clamp(Math.min(vw, vh) * 0.034, 17, 24), d0 * 1.25), lines = null, W = 0;
-  const maxW = D > 24 ? vw * 0.86 : Math.min(vw * 0.86, 640), units = T.reduce((a, t) => a + t.u + 0.26, 0);
-  for (;;) {                                             // a comfortable size, as wide as it is tall twice and a half, smaller if it would not fit
-    W = clamp(Math.sqrt(units * D * D * 1.16 * 2.5), Math.min(maxW, 240), maxW);
-    lines = wrap(T, D, W);
-    if (lines && lines.length * D * 1.16 + D * 2 <= vh * 0.62) break;
-    if (D <= 13) { lines = lines || wrap(T, D, maxW); break; }
-    D = Math.max(13, D * 0.92);
+  // Already showing as its entry (zoomed in past the turn): that same entry, as it is set, comes forward and
+  // grows a little, and goes back to its place on closing. Otherwise the word turns into its entry, set afresh
+  // at a comfortable size.
+  const fromE = w.tp > 0.5 && w.E[layoutTo] || null;
+  let D, lines = null, BW = 0;
+  if (fromE) {
+    const d0 = fromE.d * s, rows = fromE.lines.length;
+    let bw0 = 0; for (const l of fromE.lines) if (l.length) bw0 = Math.max(bw0, (l[l.length - 1].x + l[l.length - 1].w) * s);
+    const f = Math.max(1, Math.min(1.25, vh * 0.7 / (rows * d0 * 1.16 + 40), vw * 0.9 / (bw0 || 1)));
+    D = d0 * f;
+    lines = fromE.lines.map(l => l.map(t => ({ ...t, x: t.x * s * f, w: t.w * s * f })));
+  } else {
+    D = clamp(Math.min(vw, vh) * 0.034, 17, 24);
+    const maxW = Math.min(vw * 0.86, 640), units = T.reduce((a, t) => a + t.u + 0.26, 0);
+    for (;;) {                                           // a comfortable size, as wide as it is tall twice and a half, smaller if it would not fit
+      const W = clamp(Math.sqrt(units * D * D * 1.16 * 2.5), Math.min(maxW, 240), maxW);
+      lines = wrap(T, D, W);
+      if (lines && lines.length * D * 1.16 + D * 2 <= vh * 0.62) break;
+      if (D <= 13) { lines = lines || wrap(T, D, maxW); break; }
+      D = Math.max(13, D * 0.92);
+    }
   }
   if (!lines) return;
-  let BW = 0; for (const l of lines) if (l.length) BW = Math.max(BW, l[l.length - 1].x + l[l.length - 1].w);
+  for (const l of lines) if (l.length) BW = Math.max(BW, l[l.length - 1].x + l[l.length - 1].w);
+  const TW = BW;                                         // the text alone; the line under it may be wider
   // The line under it, set now: frequency, then the links, wrapping if the entry is narrow.
-  const fs = D * 0.62, items = [];
+  const fs = fromE ? clamp(D * 0.62, 11, 18) : D * 0.62, items = [];
   if (w.r > 0) items.push({ t: LBL.rank(w.r), c: 'soft' });
   items.push({ t: LBL.full(dict.source) + ' ↗', c: 'rubric', act: () => window.open(dict.entry_url.replace('{w}', encodeURIComponent(w.w)), '_blank', 'noopener') });
   items.push({ t: '≈ ' + LBL.related, c: 'rubric', act: () => kinFrom(w, vw / 2, vh / 2) });
@@ -1328,13 +1332,16 @@ function openCard(w, cell) {
     it.x = fx; it.l = fl; fx += it.w + gap; BW = Math.max(BW, fx - gap);
   }
   const TH = lines.length * D * 1.16, FH = fs * 0.7 + (fl + 1) * fs * 1.45, BH = TH + FH;
-  const o = { w, x: sl.x + sl.w / 2, y: sl.y + sl.h / 2, s0: s, D, lines, items, fs, BW, BH, TH,
-              W: BW / s, H: BH / s, pad: D * 0.7 / s, m0: clamp(fromE ? d0 / D : sl.w * s / BW, 0.08, 1), fromE,
-              t0: performance.now(), tc: 0, e: 0, e0: 0 };
+  /* x, y: where it grows from, in sheet units: the word's centre, or the centre of the entry's text as set in its
+     place. px, py: the centre of all of it (the line under included), which the words around are pushed from. */
+  const m0 = fromE ? clamp(fromE.d * s / D, 0.08, 1) : clamp(sl.w * s / BW, 0.08, 1);
+  const x = fromE ? sl.x + sl.w * 0.04 + TW * m0 / s / 2 : sl.x + sl.w / 2, y = sl.y + sl.h / 2;
+  const o = { w, x, y, px: fromE ? x + (BW - TW) / 2 / s : x, py: fromE ? y + (BH - TH) / 2 / s : y, s0: s, D, lines, items, fs, BW, BH, TH, TW,
+              W: BW / s, H: BH / s, pad: D * 0.7 / s, m0, fromE, t0: performance.now(), tc: 0, e: 0, e0: 0 };
   opens.push(o); w.openO = o; openWord = w;
   // Brought into view if it would not fit where it is.
   if (cell) {
-    const ins = insets(), m = 12, cx = vw / 2 + (o.x + cell.dx - cam.x) * s, cy = vh / 2 + (o.y + cell.dy - cam.y) * s;
+    const ins = insets(), m = 12, cx = vw / 2 + (o.px + cell.dx - cam.x) * s, cy = vh / 2 + (o.py + cell.dy - cam.y) * s;
     const hx = BW / 2 + D * 0.7, hy = BH / 2 + D * 0.7;
     const zs = document.getElementById('zoom'), left = zs.hidden ? m : zs.getBoundingClientRect().right + 4;   // clear of the zoom slider
     let sx = 0, sy = 0;
@@ -1373,8 +1380,12 @@ function tickOpens(now) {
   }
 }
 function drawOpen(g, o, cx, cy, s, now) {               // an opened entry, centred on its word's place on the screen
-  const e = o.e; if (e <= 0.003) return;
-  const k = (s / o.s0) * (o.m0 + (1 - o.m0) * e), BW = o.BW * k, BH = o.BH * k, x0 = cx - BW / 2, y0 = cy - BH / 2;
+  const e = o.e; if (e <= 0.003 && !o.fromE) return;
+  const k = (s / o.s0) * (o.m0 + (1 - o.m0) * e), BW = o.BW * k, BH = o.BH * k;
+  // An entry that was already showing grows about the middle of its own text, which stays where it was set;
+  // a word's new entry grows about the word.
+  const x0 = o.fromE ? cx - o.TW * k / 2 : cx - BW / 2, y0 = o.fromE ? cy - o.TH * k / 2 : cy - BH / 2;
+  cx = x0 + BW / 2; cy = y0 + BH / 2;
   const t = now - o.t0, ga = o.tc || REDUCED ? 0 : (o.fromE ? 0.45 : 1) * smooth(0, 200, t) * (1 - smooth(450, 1700, t));
   if (ga > 0.003) {                                      // the opening's glow, briefly
     const R = Math.max(BW, BH) * 0.85, gr = g.createRadialGradient(cx, cy, R * 0.08, cx, cy, R);
@@ -1388,13 +1399,14 @@ function drawOpen(g, o, cx, cy, s, now) {               // an opened entry, cent
   g.globalAlpha = e; g.fillStyle = pg; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
   const d = o.D * k, lh = d * 1.16;
   if (d < 2) return;
-  g.globalAlpha = e; g.textAlign = 'center';
+  g.globalAlpha = o.fromE ? 1 : e; g.textAlign = 'center';   // the same entry, not a new one: it never fades
   o.lines.forEach((line, li) => { for (const tk of line) {
     g.font = (tk.s === 'b' ? '600 ' : tk.s === 'i' ? 'italic 400 ' : '400 ') + d.toFixed(2) + 'px ' + TEXT_FONT;
     g.fillStyle = tk.c === 'rubric' ? C.rubric : tk.c === 'soft' ? C.inkSoft : C.ink;
     g.fillText(tk.t, x0 + (tk.x + tk.w / 2) * k, y0 + (li + 0.78) * lh);
   } });
   const fs = o.fs * k, fy = y0 + o.TH * k + fs * 0.7;
+  g.globalAlpha = e;
   g.font = `italic 400 ${fs.toFixed(2)}px ${TEXT_FONT}`; g.textAlign = 'left';
   for (const it of o.items) {
     const ix = x0 + it.x * k, iy = fy + (it.l + 0.85) * fs * 1.45;
@@ -2303,6 +2315,8 @@ const TUNE = [
   ['turnFloor', 'Turn when text is at least', 2, 12, 0.5, v => v.toFixed(1) + ' px'],
   ['turnTimed', 'Animate the turn, at the sound’s attack (off: instant)', 'toggle'],
   ['turnPoint', 'Word shrinks to a point (off: crossfade)', 'toggle'],
+  ['Opening a word'],
+  ['pushReach', 'How far the words around are pushed', 1, 3.5, 0.05, v => v.toFixed(2) + (Math.abs(v - PUSH_DEFAULTS.reach) < 0.03 ? ' (default)' : v < PUSH_DEFAULTS.reach ? ' (closer)' : ' (further)')],
   ['Presets'],
   ['presetList', 'custom'],
   ['Textures'],
@@ -2398,6 +2412,7 @@ const SLIDERS = {                                        // slider rows kept out
   texMinutes: [() => TEX.minutes, v => { TEX.minutes = v; saveTex(); }, 2],
   lensStrength: [() => LENS.strength, v => setLens('strength', v), LENS_DEFAULTS.strength],
   lensSize: [() => LENS.size, v => setLens('size', v), LENS_DEFAULTS.size],
+  pushReach: [() => PUSH.reach, v => setPush('reach', v), PUSH_DEFAULTS.reach],
 };
 const tuneGet = key => SLIDERS[key] ? SLIDERS[key][0]() : Sound.P[key];
 const tuneSet = (key, v) => SLIDERS[key] ? SLIDERS[key][1](v) : Sound.set(key, v);
@@ -2414,7 +2429,7 @@ const TOGGLES = {                                        // switch rows: get, se
    shows only the lens. */
 let tuneSec = null;
 for (const [key, label, min, max, step, fmt] of TUNE) {
-  if (!label) { tuneSec = el('div', 'sec'); tuneSec.dataset.sec = key === 'Lens' ? 'lens' : key.startsWith('Zoom') ? 'zoom' : 'sound'; tuneSec.append(el('h3', '', key)); tuneRows.append(tuneSec); continue; }
+  if (!label) { tuneSec = el('div', 'sec'); tuneSec.dataset.sec = key === 'Lens' ? 'lens' : key.startsWith('Zoom') || key === 'Opening a word' ? 'zoom' : 'sound'; tuneSec.append(el('h3', '', key)); tuneRows.append(tuneSec); continue; }
   const box = tuneSec;                                    // this group's rows go in its own box
   if (label === 'custom') { box.append(key === 'presetList' ? presetBlock() : key === 'zoomSound' ? zoomBlock() : texBlock()); continue; }
   if (min === 'toggle') {                                 // a switch row: the glide on or off
