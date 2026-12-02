@@ -2569,7 +2569,7 @@ function fillTopics() {                                  // the picker: every to
   topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; topicsBtn.setAttribute('aria-pressed', String(topicMode)); focusX.hidden = !focus && !path;
   if (path) { topicWrap.hidden = true; return; }
   if (focus) {
-    for (const k of focus.kinds) { const o = el('option', '', `${LBL.group[k]} · ${focus.rel.get(k).size}`); o.value = 'k:' + k; topicSel.append(o); }
+    for (const k of focus.kinds) { const o = el('option', '', `${LBL.group[k]} · ${kinMembers(focus.w, focus.rel, k).size}`); o.value = 'k:' + k; topicSel.append(o); }
     for (const t of focus.topics) { const o = el('option', '', `${LBL.group.topic}: ${t}`); o.value = 't:' + t; topicSel.append(o); }
     topicSel.value = 'k:' + focus.kind; topicWrap.hidden = false; return;
   }
@@ -2593,7 +2593,7 @@ topicsBtn.addEventListener('click', () => { setTopics(!topicMode); Sound.ui(topi
 topicSel.addEventListener('change', () => {
   if (focus) {                                             // a word's kin: another kind of link, or one of its topics
     const v = topicSel.value;
-    if (v.startsWith('k:')) { focus.kind = v.slice(2); focus.members = focus.rel.get(focus.kind); focus.sub = LBL.group[focus.kind];
+    if (v.startsWith('k:')) { focus.kind = v.slice(2); focus.members = kinMembers(focus.w, focus.rel, focus.kind); focus.sub = LBL.group[focus.kind];
       closeCard(); arrange(); measureView(); animTo(homeView(), 700); dirty = true; }
     else if (v.startsWith('t:')) showTopic(v.slice(2));
     return;
@@ -2724,10 +2724,18 @@ let flyAway = null;
 const focusX = document.getElementById('focus-x');
 function groupNow() {                                     // what the single field shows, or null for the alphabet
   if (path) return { plane: true, members: path.members, thread: path.names, links: path.links };
-  if (focus) return { title: focus.w.w, sub: focus.sub, members: focus.members };
+  if (focus) return SHARED_KIN.has(focus.kind) ? { title: focus.sub, members: focus.members }   // a set it belongs to, named by the link
+                                               : { title: focus.w.w, sub: focus.sub, members: focus.members };
   if (topicsOn()) return { title: topicName, members: new Set(TOPICS[topicName] || []) };
   return null;
 }
+/* Links that run both ways (synonyms, terms of the same kind, related terms) make a set the word belongs to: it is
+   shown as one word among them, unmarked, under the link's name, not as their title. Sam, 1 Dec 2026: "the set to
+   which it belongs from its own perspective". The other links run one way (opposites, broader and narrower terms,
+   the words of its definition): the word cannot honestly stand among its own antonyms or hyponyms, so those pages
+   keep it as their title. */
+const SHARED_KIN = new Set(['syn', 'coord', 'rel']);
+const kinMembers = (w, rel, kind) => SHARED_KIN.has(kind) ? new Set([...rel.get(kind), w.w]) : rel.get(kind);
 function kinOf(w) {                                       // kind -> the words, by what the dictionary states
   const g = graphNow(), out = new Map(), add = (k, j) => (out.get(k) || out.set(k, new Set()).get(k)).add(allWords[j].w);
   for (const [j, k, dir] of g.rel[w.i]) add(dir === -1 && k === 'hyper' ? 'hypo' : dir === -1 && k === 'hypo' ? 'hyper' : k, j);   // listed the other way round: j's broader term is w, so j is narrower
@@ -2744,7 +2752,7 @@ function focusOn(w, kind) {
   }
   kind = kinds.includes(kind) ? kind : kinds[0];
   closeCard(); pathClear(); pathSteps.textContent = ''; anim = null; vel.x = vel.y = 0; zv = 0; flyAway = null;
-  focus = { w, rel, kinds, topics, kind, members: rel.get(kind), sub: LBL.group[kind] };
+  focus = { w, rel, kinds, topics, kind, members: kinMembers(w, rel, kind), sub: LBL.group[kind] };
   fillTopics(); endless = false; showEndless();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, homeView()); dirty = true;
 }
