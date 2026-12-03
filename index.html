@@ -996,9 +996,9 @@ function draw() {
       const F = r.titleFs * s, ty = ry - (r.sub ? 100 : 70) * s;
       g.font = `${r.sub ? '' : 'italic '}${F.toFixed(1)}px ${WORD_FONT}`; lastFont = '';
       if (pickTitle) {                                 // a topic's name is its own picker: a hand-drawn ▾ after it
-        const tw = g.measureText(r.title).width, cw = F * 0.62, x0 = rx + rw / 2 - (tw + cw) / 2;
+        const tw = g.measureText(r.title).width, cw = F * 0.44, x0 = rx + rw / 2 - (tw + cw) / 2;
         g.textAlign = 'left'; g.fillText(r.title, x0, ty); g.textAlign = 'center';
-        drawCaret(g, x0 + tw + cw * 0.6, ty - F * 0.28, F * 0.2);
+        drawCaret(g, x0 + tw + cw * 0.6, ty - F * 0.24, F * 0.12);
         titleBox = { x: x0 - F * 0.1, y: ty - F * 0.85, w: tw + cw + F * 0.2, h: F * 1.05 };
       } else g.fillText(r.title, rx + rw / 2, ty);
       if (r.sub) { g.fillStyle = C.inkSoft; g.font = `italic ${(52 * s).toFixed(1)}px ${TEXT_FONT}`; g.fillText(r.sub, rx + rw / 2, ry - 30 * s); }
