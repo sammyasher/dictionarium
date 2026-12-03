@@ -258,7 +258,7 @@ body.intro #masthead, body.intro #modes, body.intro #opts, body.intro #opts2, bo
   <button type="button" id="opt-topics" aria-pressed="false" title="One topic at a time instead of the alphabet: its words gathered from Wiktionary's own topic categories">Topics</button>
   <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
   <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
-  <button type="button" id="opt-slider" aria-pressed="true">Zoom slider</button>
+  <button type="button" id="opt-slider" aria-pressed="false">Zoom slider</button>
 </div>
 <div id="opts2" class="label opts">
   <button type="button" id="opt-coarse" aria-pressed="true">Offensive words</button>
@@ -276,7 +276,7 @@ body.intro #masthead, body.intro #modes, body.intro #opts, body.intro #opts2, bo
   </div>
 </div>
 
-<div id="zoom" class="label" role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="knob"></div></div>
+<div id="zoom" class="label" hidden role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="knob"></div></div>
 
 <div id="foot" class="label"><span id="foot-text"></span></div>
 
@@ -1206,8 +1206,8 @@ shadeBtn.addEventListener('click', () => {
 });
 
 const sliderBtn = document.getElementById('opt-slider');           // the zoom slider at the right can be put away
-let slider = true;
-try { slider = localStorage.getItem('dictionarium.slider') !== '0'; } catch (e) {}
+let slider = false;                                    // off unless turned on (Sam, 3 Dec 2026)
+try { slider = localStorage.getItem('dictionarium.slider') === '1'; } catch (e) {}
 const showSlider = () => { document.getElementById('zoom').hidden = !slider; sliderBtn.setAttribute('aria-pressed', String(slider)); };
 showSlider();
 sliderBtn.addEventListener('click', () => {
