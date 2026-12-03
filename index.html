@@ -420,7 +420,8 @@ let endlessPref = endless;                           // the Endless choice; Topi
    are those Wiktionary itself files under that topic category (dict/<id>.topics.json, made by
    scripts/build_wikt.py topics), packed into a round field with the topic's name above it. */
 let topicMode = false, topicName = '', TOPICS = null;
-try { topicMode = localStorage.getItem('dictionarium.topics') === '1'; } catch (e) {}
+// Topics are not reopened on a new visit: every visit begins with the opening (Sam, 3 Dec 2026). The topic last
+// chosen in each dictionary is still remembered, for when Topics is turned on again.
 const DEFAULT_TOPIC = { 'es-es': 'Colores', 'en-es': 'Colores', 'es-en': 'Colors', 'en-en': 'Colors', 'fr-en': 'Colors', 'de-en': 'Colors' };   // until Sam chooses
 function topicsOn() { return topicMode && !!TOPICS; }
 let focus = null;                                    // a word's related words, when open: see focusOn
@@ -2583,7 +2584,6 @@ function fillTopics() {                                  // the picker: every to
 function setTopics(on) {                                 // letters <-> topics: a new sheet, seen whole
   if (!ready || on === topicMode) return;
   topicMode = on; topicsBtn.setAttribute('aria-pressed', String(on));
-  try { localStorage.setItem('dictionarium.topics', on ? '1' : '0'); } catch (e) {}
   closeCard(); anim = null; vel.x = vel.y = 0; zv = 0;
   focus = null; pathClear(); pathSteps.textContent = ''; fillTopics();
   endless = endlessPref && !single(); showEndless(); topicWrap.hidden = !topicsOn();
@@ -2767,7 +2767,7 @@ function focusClose() {                                   // back to where the r
 }
 function showTopic(t) {                                   // from a word's kin to one of its topics
   focus = null; pathClear(); topicName = t; topicMode = true;
-  try { localStorage.setItem('dictionarium.topics', '1'); localStorage.setItem('dictionarium.topic.' + dict.id, t); } catch (e) {}
+  try { localStorage.setItem('dictionarium.topic.' + dict.id, t); } catch (e) {}
   closeCard(); fillTopics(); endless = false; showEndless();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, homeView()); dirty = true;
 }
