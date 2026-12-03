@@ -101,17 +101,15 @@ body.menu-open #panel { display: flex; }
 }
 .opts button[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); }
 /* One card: a small red caption at the left of each group, its buttons sharing the rest evenly. */
-#mcard { padding: 8px 8px 4px; display: flex; flex-direction: column; gap: 4px; width: 330px; max-width: calc(100vw - 24px); box-sizing: border-box; }
-#mcard .mgrp { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 6px; }
-#mcard .mgrp[hidden] { display: none; }
-#mcard .mcap { font: italic 13px/1 var(--font-text); color: var(--rubric); }
+#mcard { padding: 6px 6px 4px; display: flex; flex-direction: column; gap: 4px; width: 290px; max-width: calc(100vw - 24px); box-sizing: border-box; }
 #mcard .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+#mcard .seg[hidden] { display: none; }
 #mcard .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 #mcard button { white-space: nowrap; padding: 8px 6px; }
 #mcard hr { border: 0; border-top: 1px solid rgba(42,31,22,.14); margin: 2px 0; }
 #mcard .soundrow { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
 #mcard .presetwrap select { font-size: 14px; }
-#mcard .finetune { align-self: stretch; color: var(--rubric); text-align: left; padding: 7px 6px 7px 58px; }
+#mcard .finetune { color: var(--rubric); }
 #mcard .finetune[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
 #mcard .byline { margin: 2px 4px 4px; text-align: right; font: italic 13px/1.2 var(--font-text); color: var(--ink-soft); letter-spacing: .01em; }
 .presetwrap { display: block; position: relative; min-width: 0; }
@@ -258,43 +256,35 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 <button id="menu" class="label" type="button" aria-label="Settings" aria-expanded="false"><i></i></button>
 
 <!-- The settings, behind the menu label on every screen: closed whenever the app opens. Read top to bottom from the
-     most used: what the sheet shows, its order, how it looks, its sound; the fine-tuning behind one door. -->
+     most used: what the sheet shows (the alphabet or a topic), the path, word size, how the sheet looks, offensive
+     words, sound; the fine-tuning behind one door. No headings: a line between each group (Sam, 3 Dec 2026). -->
 <div id="panel">
 <div id="mcard" class="label opts">
-  <div class="mgrp"><span class="mcap">View</span>
-    <div class="seg" role="group" aria-label="View">
-      <button type="button" id="view-alpha" aria-pressed="true" title="The alphabet, each letter built from its words">Alphabet</button>
-      <button type="button" id="opt-topics" aria-pressed="false" title="One topic at a time instead of the alphabet: its words gathered from Wiktionary's own topic categories">Topics</button>
-      <button type="button" id="opt-path" aria-pressed="false" title="The path between two words, through links the dictionary states">Path</button>
-    </div>
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" id="view-alpha" aria-pressed="true" title="The alphabet, each letter built from its words">Alphabet</button>
+    <button type="button" id="opt-topics" aria-pressed="false" title="One topic at a time instead of the alphabet: its words gathered from Wiktionary's own topic categories">Topics</button>
   </div>
-  <div class="mgrp" id="move-row" hidden><span class="mcap"></span>
-    <div class="seg"><button type="button" id="opt-move" aria-pressed="true" hidden title="In a topic or a word's related words: drag the words themselves; they nudge each other out of the way">Move words</button></div>
-  </div>
-  <div class="mgrp"><span class="mcap">Order</span>
-    <div class="seg" role="group" aria-label="Word arrangement">
-      <button type="button" id="mode-alpha" aria-pressed="true">A–Z</button>
-      <button type="button" id="mode-freq" aria-pressed="false">Frequency</button>
-    </div>
+  <div class="seg" id="move-row" hidden><button type="button" id="opt-move" aria-pressed="true" hidden title="In a topic or a word's related words: drag the words themselves; they nudge each other out of the way">Move words</button></div>
+  <hr>
+  <button type="button" id="opt-path" class="wide" aria-pressed="false" title="The path between two words, through links the dictionary states">Path between two words…</button>
+  <hr>
+  <div class="seg" role="group" aria-label="Word size">
+    <button type="button" id="mode-alpha" aria-pressed="true" title="Every word in a letter given the same room, in A–Z order">Same size</button>
+    <button type="button" id="mode-freq" aria-pressed="false" title="Still in A–Z order; the most used words of each letter are given more room">Sized by use</button>
   </div>
   <hr>
-  <div class="mgrp"><span class="mcap">Sheet</span>
-    <div class="grid2">
-      <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
-      <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
-      <button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button>
-      <button type="button" id="opt-slider" aria-pressed="false">Zoom slider</button>
-    </div>
-  </div>
-  <div class="mgrp"><span class="mcap">Words</span>
-    <div class="seg"><button type="button" id="opt-coarse" aria-pressed="true">Offensive words</button></div>
+  <div class="grid2">
+    <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
+    <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
+    <button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button>
+    <button type="button" id="opt-slider" aria-pressed="false">Zoom slider</button>
   </div>
   <hr>
-  <div class="mgrp"><span class="mcap">Sound</span>
-    <div class="soundrow">
-      <button type="button" id="opt-sound" aria-pressed="false" title="Sound: notes as words turn into their entries while zooming" aria-label="Sound">Off</button>
-      <label class="presetwrap" id="menu-preset"></label>
-    </div>
+  <button type="button" id="opt-coarse" class="wide" aria-pressed="true">Offensive words</button>
+  <hr>
+  <div class="soundrow">
+    <button type="button" id="opt-sound" aria-pressed="false" title="Notes as words turn into their entries while zooming">Sound</button>
+    <label class="presetwrap" id="menu-preset"></label>
   </div>
   <hr>
   <button type="button" id="tune-btn" class="finetune" aria-expanded="false" aria-controls="tune">Fine-tune…</button>
@@ -2324,10 +2314,10 @@ const lensBtn = document.getElementById('opt-lens');
 lensBtn.setAttribute('aria-pressed', String(LENS.on));
 lensBtn.addEventListener('click', () => { setLens('on', !LENS.on); lensBtn.setAttribute('aria-pressed', String(LENS.on)); Sound.ui(LENS.on ? 'on' : 'off'); });
 for (const [id, key, get, set] of [['opt-sound', 'sound', () => Sound.on, v => Sound.setOn(v)]]) {   // (Turn together is a row under State change)
-  const b = document.getElementById(id), label = () => { b.textContent = get() ? 'On' : 'Off'; };   // its caption says Sound
-  b.setAttribute('aria-pressed', String(get())); label();
+  const b = document.getElementById(id);
+  b.setAttribute('aria-pressed', String(get()));
   b.addEventListener('click', () => {
-    set(!get()); b.setAttribute('aria-pressed', String(get())); label(); dirty = true; Sound.ui(get() ? 'on' : 'off');
+    set(!get()); b.setAttribute('aria-pressed', String(get())); dirty = true; Sound.ui(get() ? 'on' : 'off');
     try { localStorage.setItem('dictionarium.' + key, get() ? '1' : '0'); } catch (e) {}
   });
 }
@@ -2653,13 +2643,13 @@ function setTopics(on) {                                 // letters <-> topics: 
   endless = endlessPref && !single(); showEndless(); topicWrap.hidden = !topicsOn();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
 }
-/* View: the alphabet, a topic, or the path between two words; one at a time. A word's related words are a fourth
-   view, reached from the word itself, so none of the three shows pressed there. */
+/* View: the alphabet or a topic. A path and a word's related words are reached by doing something (typing two
+   words, tapping Related words) and left with the ×, so while one is shown neither view shows pressed. */
 const viewAlphaBtn = document.getElementById('view-alpha');
 function syncView() {
   const pathOpen = !document.getElementById('path').hidden;
-  viewAlphaBtn.setAttribute('aria-pressed', String(!pathOpen && !topicMode && !focus));
-  topicsBtn.setAttribute('aria-pressed', String(!pathOpen && topicMode && !focus));
+  viewAlphaBtn.setAttribute('aria-pressed', String(!path && !topicMode && !focus));
+  topicsBtn.setAttribute('aria-pressed', String(!path && topicMode && !focus));
   document.getElementById('opt-path').setAttribute('aria-pressed', String(pathOpen));
   requestAnimationFrame(placePanel);                    // the masthead may have grown a picker
 }
