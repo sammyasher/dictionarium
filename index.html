@@ -95,27 +95,39 @@ body {
 #panel { position: fixed; top: 56px; right: 12px; z-index: 3; display: none; flex-direction: column; align-items: flex-end; gap: 6px; }
 body.menu-open #panel { display: flex; }
 #panel > .label { position: static; }
-#modes { display: flex; padding: 3px; gap: 2px; }
-#modes button, .opts button {
+.opts button {
   font-family: var(--font-text); font-size: 15px; line-height: 1; color: var(--ink-soft);
   background: none; border: 0; border-radius: 2px; padding: 8px 10px; cursor: pointer;
 }
-#modes button[aria-pressed="true"], .opts button[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); }
-#opts { padding: 3px; display: flex; flex-direction: column; gap: 2px; }
-#opts .optrow { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }   /* each row's buttons share it evenly */
-#opts .optrow button { white-space: nowrap; }
-#opts2 { padding: 3px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-#opts2 .pair { display: flex; gap: 2px; }
-#opts2 .byline { margin: 5px 9px 4px; font: italic 13px/1.2 var(--font-text); color: var(--ink-soft); letter-spacing: .01em; }
-#tune-btn, #lens-tune, #zoom-tune { padding: 6px 7px; color: var(--rubric); font-style: normal; }
-#tune-btn[aria-expanded="true"], #lens-tune[aria-expanded="true"], #zoom-tune[aria-expanded="true"], #state-btn[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
+.opts button[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); }
+/* One card: a small red caption at the left of each group, its buttons sharing the rest evenly. */
+#mcard { padding: 8px 8px 4px; display: flex; flex-direction: column; gap: 4px; width: 330px; max-width: calc(100vw - 24px); box-sizing: border-box; }
+#mcard .mgrp { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 6px; }
+#mcard .mgrp[hidden] { display: none; }
+#mcard .mcap { font: italic 13px/1 var(--font-text); color: var(--rubric); }
+#mcard .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+#mcard .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+#mcard button { white-space: nowrap; padding: 8px 6px; }
+#mcard hr { border: 0; border-top: 1px solid rgba(42,31,22,.14); margin: 2px 0; }
+#mcard .soundrow { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
+#mcard .presetwrap select { font-size: 14px; }
+#mcard .finetune { align-self: stretch; color: var(--rubric); text-align: left; padding: 7px 6px 7px 58px; }
+#mcard .finetune[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
+#mcard .byline { margin: 2px 4px 4px; text-align: right; font: italic 13px/1.2 var(--font-text); color: var(--ink-soft); letter-spacing: .01em; }
+.presetwrap { display: block; position: relative; min-width: 0; }
+.presetwrap::after { content: "▾"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--rubric); font-size: 12px; pointer-events: none; }
+.presetwrap select { width: 100%; font: italic 14px/1.3 var(--font-text); color: var(--ink); background: none; cursor: pointer; text-overflow: ellipsis;
+  border: 0; border-bottom: 1px solid rgba(138,44,26,.35); border-radius: 0; padding: 2px 16px 2px 0; -webkit-appearance: none; appearance: none; }
+#tune-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(42,31,22,.14); }
+#tune-tabs button { font: italic 13px/1 var(--font-text); color: var(--ink-soft); background: none; border: 0; border-radius: 2px; padding: 6px 7px; cursor: pointer; }
+#tune-tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper-light); }
+#tune .sec[hidden] { display: none; }
 /* Sound tuning: a paper label of small sliders, each showing its real value. */
 #tune { right: 12px; width: 300px; padding: 0; z-index: 3; display: flex; overflow: hidden; font-size: 13px; color: var(--ink-soft); }
 #tune-scroll { flex: 1; min-width: 0; overflow-y: auto; padding: 10px 12px 10px 10px; }
 /* A finger-wide rail down the left edge: touching or dragging it scrolls the panel, so scrolling never
    catches a slider. The red thumb shows where in the panel you are. */
-#tune[data-mode="lens"] .sec:not([data-sec="lens"]), #tune[data-mode="zoom"] .sec:not([data-sec="zoom"]),
-#tune[data-mode="sound"] .sec:not([data-sec="sound"]), #tune:not([data-mode="sound"]) .tune-actions { display: none; }
+#tune:not([data-mode="sound"]) .tune-actions { display: none; }
 #tune-rail { flex: none; width: 32px; position: relative; touch-action: none; cursor: ns-resize;
   background: rgba(42,31,22,.05); border-right: 1px solid rgba(42,31,22,.14); }
 /* On touch screens a slider is moved only by sliding sideways: swiping up or down over the panel scrolls it,
@@ -139,10 +151,7 @@ body.menu-open #panel { display: flex; }
 #tune .texadd { width: 100%; margin-top: 3px; }
 #tune .texname[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); border-color: var(--ink); }
 #tune .texnote { margin: 4px 0 0; font: italic 12px/1.3 var(--font-text); color: var(--ink-soft); }
-#tune .presetwrap { display: block; margin: 2px 0 4px; }
-#tune .presetwrap::after { content: "▾"; color: var(--rubric); font-size: 12px; margin-left: -14px; pointer-events: none; }
-#tune .presetwrap select { width: 100%; font: italic 14px/1.3 var(--font-text); color: var(--ink); background: none; cursor: pointer;
-  border: 0; border-bottom: 1px solid rgba(138,44,26,.35); border-radius: 0; padding: 2px 18px 2px 0; -webkit-appearance: none; appearance: none; }
+#tune .presetwrap { margin: 2px 0 4px; }
 #tune .switch { justify-self: end; font: italic 13px/1 var(--font-text); color: var(--ink-soft); background: none; cursor: pointer;
   border: 1px solid rgba(42,31,22,.25); border-radius: 2px; padding: 4px 10px; }
 #tune .switch[aria-pressed="true"] { background: var(--ink); color: var(--paper-light); border-color: var(--ink); }
@@ -207,7 +216,6 @@ body:not(.menu-open) #tune { display: none; }
 @media (max-width: 640px), (max-height: 500px) {   /* small screens: the overall credit waits behind the menu too */
   #foot { display: none; }
   body.menu-open #foot { display: block; }
-  body.menu-open #masthead { max-width: calc(100% - 178px); }
 }
 /* The opening: the sheet arrives rolled up on two upright rollers, which part to the edges of the
    screen and stay there as a frame until the run begins, then roll away. Beyond them, the desk. */
@@ -249,37 +257,57 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 
 <button id="menu" class="label" type="button" aria-label="Settings" aria-expanded="false"><i></i></button>
 
-<!-- The settings, behind the menu label on every screen: closed whenever the app opens. -->
+<!-- The settings, behind the menu label on every screen: closed whenever the app opens. Read top to bottom from the
+     most used: what the sheet shows, its order, how it looks, its sound; the fine-tuning behind one door. -->
 <div id="panel">
-<div id="modes" class="label" role="group" aria-label="Word arrangement">
-  <button type="button" id="mode-alpha" aria-pressed="true">A–Z</button>
-  <button type="button" id="mode-freq" aria-pressed="false">Frequency</button>
-</div>
-
-<div id="opts" class="label opts" role="group" aria-label="Display options">
-  <div class="optrow">
-    <button type="button" id="opt-topics" aria-pressed="false" title="One topic at a time instead of the alphabet: its words gathered from Wiktionary's own topic categories">Topics</button>
-    <button type="button" id="opt-path" aria-pressed="false" title="The path between two words, through links the dictionary states">Path</button>
-    <button type="button" id="opt-move" aria-pressed="true" hidden title="In a topic or a word's related words: drag the words themselves; they nudge each other out of the way">Move words</button>
+<div id="mcard" class="label opts">
+  <div class="mgrp"><span class="mcap">View</span>
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" id="view-alpha" aria-pressed="true" title="The alphabet, each letter built from its words">Alphabet</button>
+      <button type="button" id="opt-topics" aria-pressed="false" title="One topic at a time instead of the alphabet: its words gathered from Wiktionary's own topic categories">Topics</button>
+      <button type="button" id="opt-path" aria-pressed="false" title="The path between two words, through links the dictionary states">Path</button>
+    </div>
   </div>
-  <div class="optrow">
-    <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
-    <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
-    <button type="button" id="opt-slider" aria-pressed="false">Zoom slider</button>
+  <div class="mgrp" id="move-row" hidden><span class="mcap"></span>
+    <div class="seg"><button type="button" id="opt-move" aria-pressed="true" hidden title="In a topic or a word's related words: drag the words themselves; they nudge each other out of the way">Move words</button></div>
   </div>
-</div>
-<div id="opts2" class="label opts">
-  <button type="button" id="opt-coarse" aria-pressed="true">Offensive words</button>
-  <span class="pair"><button type="button" id="lens-tune" aria-expanded="false" aria-controls="tune" title="Lens settings">▾</button><button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button></span>
-  <span class="pair"><button type="button" id="zoom-tune" aria-expanded="false" aria-controls="tune" title="State change: when and how words turn into their definitions, and how a word opens">▾</button><button type="button" id="state-btn" aria-expanded="false" aria-controls="tune" title="State change: when and how words turn into their definitions, and how a word opens">State change</button></span>
-  <span class="pair"><button type="button" id="tune-btn" aria-expanded="false" aria-controls="tune" title="Settings: sound, zoom turning and the opening glow">▾</button><button type="button" id="opt-sound" aria-pressed="false" title="Notes as words turn into their entries while zooming">Sound</button></span>
+  <div class="mgrp"><span class="mcap">Order</span>
+    <div class="seg" role="group" aria-label="Word arrangement">
+      <button type="button" id="mode-alpha" aria-pressed="true">A–Z</button>
+      <button type="button" id="mode-freq" aria-pressed="false">Frequency</button>
+    </div>
+  </div>
+  <hr>
+  <div class="mgrp"><span class="mcap">Sheet</span>
+    <div class="grid2">
+      <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
+      <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
+      <button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button>
+      <button type="button" id="opt-slider" aria-pressed="false">Zoom slider</button>
+    </div>
+  </div>
+  <div class="mgrp"><span class="mcap">Words</span>
+    <div class="seg"><button type="button" id="opt-coarse" aria-pressed="true">Offensive words</button></div>
+  </div>
+  <hr>
+  <div class="mgrp"><span class="mcap">Sound</span>
+    <div class="soundrow">
+      <button type="button" id="opt-sound" aria-pressed="false" title="Sound: notes as words turn into their entries while zooming" aria-label="Sound">Off</button>
+      <label class="presetwrap" id="menu-preset"></label>
+    </div>
+  </div>
+  <hr>
+  <button type="button" id="tune-btn" class="finetune" aria-expanded="false" aria-controls="tune">Fine-tune…</button>
   <p class="byline">by Sam Friedman</p>
 </div>
 </div>
 
-<div id="tune" class="label" hidden aria-label="Settings">
+<div id="tune" class="label" hidden aria-label="Fine-tune">
   <div id="tune-rail" aria-hidden="true" title="Drag here to scroll"><i></i></div>
   <div id="tune-scroll">
+    <div id="tune-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="sound">Sound</button><button type="button" role="tab" data-tab="zoom">State change</button><button type="button" role="tab" data-tab="lens">Lens</button><button type="button" role="tab" data-tab="glow">Opening</button>
+    </div>
     <div id="tune-rows"></div>
     <div class="tune-actions"><button type="button" id="tune-test">Test</button><button type="button" id="tune-demo">Demo</button><button type="button" id="tune-copy">Copy</button><button type="button" id="tune-reset">Reset</button></div>
   </div>
@@ -1205,7 +1233,20 @@ function setMode(id) {
 for (const k of Object.keys(ARRANGEMENTS)) document.getElementById('mode-' + k).addEventListener('click', () => setMode(k));
 
 const menuBtn = document.getElementById('menu');
-const setMenu = open => { document.body.classList.toggle('menu-open', open); menuBtn.setAttribute('aria-expanded', String(open)); };
+const panelEl = document.getElementById('panel'), mastEl = document.getElementById('masthead');
+function setMenu(open) {
+  document.body.classList.toggle('menu-open', open); menuBtn.setAttribute('aria-expanded', String(open));
+  if (!open) { if (!tuneEl.hidden) showTune(false); return; }
+  placePanel();
+}
+function placePanel() {                                 // under the menu label, or under the masthead where they would meet
+  if (!document.body.classList.contains('menu-open')) return;
+  panelEl.style.top = '';
+  const p = panelEl.getBoundingClientRect(), m = mastEl.getBoundingClientRect();
+  if (p.left < m.right + 6 && p.top < m.bottom + 6) panelEl.style.top = (m.bottom + 8) + 'px';
+  if (!tuneEl.hidden) placeTune();
+}
+window.addEventListener('resize', placePanel);
 menuBtn.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
 canvas.addEventListener('pointerdown', () => setMenu(false));
 const shadeBtn = document.getElementById('opt-shade');
@@ -1227,7 +1268,7 @@ sliderBtn.addEventListener('click', () => {
 
 const endlessBtn = document.getElementById('opt-endless');
 endlessBtn.setAttribute('aria-pressed', String(endless));
-function showEndless() { endlessBtn.setAttribute('aria-pressed', String(endless)); endlessBtn.disabled = single(); document.getElementById('opt-move').hidden = !single(); }
+function showEndless() { endlessBtn.setAttribute('aria-pressed', String(endless)); endlessBtn.disabled = single(); document.getElementById('opt-move').hidden = document.getElementById('move-row').hidden = !single(); }
 function setEndless(on) {
   if (on === endless || !ready || single()) return;
   anim = null; vel.x = vel.y = 0;
@@ -2283,10 +2324,10 @@ const lensBtn = document.getElementById('opt-lens');
 lensBtn.setAttribute('aria-pressed', String(LENS.on));
 lensBtn.addEventListener('click', () => { setLens('on', !LENS.on); lensBtn.setAttribute('aria-pressed', String(LENS.on)); Sound.ui(LENS.on ? 'on' : 'off'); });
 for (const [id, key, get, set] of [['opt-sound', 'sound', () => Sound.on, v => Sound.setOn(v)]]) {   // (Turn together is a row under State change)
-  const b = document.getElementById(id);
-  b.setAttribute('aria-pressed', String(get()));
+  const b = document.getElementById(id), label = () => { b.textContent = get() ? 'On' : 'Off'; };   // its caption says Sound
+  b.setAttribute('aria-pressed', String(get())); label();
   b.addEventListener('click', () => {
-    set(!get()); b.setAttribute('aria-pressed', String(get())); dirty = true; Sound.ui(get() ? 'on' : 'off');
+    set(!get()); b.setAttribute('aria-pressed', String(get())); label(); dirty = true; Sound.ui(get() ? 'on' : 'off');
     try { localStorage.setItem('dictionarium.' + key, get() ? '1' : '0'); } catch (e) {}
   });
 }
@@ -2412,7 +2453,7 @@ setInterval(() => {                                     // drifting with time; u
 }, 200);
 const tuneEl = document.getElementById('tune'), tuneBtn = document.getElementById('tune-btn'), tuneRows = document.getElementById('tune-rows');
 const tuneInputs = {};
-let presetSel = null;                                   // the presets' drop-down, once built
+let presetSel = null; const presetSels = [];           // the presets' drop-downs, once built
 const onOff = v => v ? 'on' : 'off';
 const SLIDERS = {                                        // slider rows kept outside the Sound settings: get, set, default
   turnAt: [() => TURN.at, v => setTurn('at', v), TURN_DEFAULTS.at],
@@ -2442,7 +2483,7 @@ const TOGGLES = {                                        // switch rows: get, se
    shows only the lens. */
 let tuneSec = null;
 for (const [key, label, min, max, step, fmt] of TUNE) {
-  if (!label) { tuneSec = el('div', 'sec'); tuneSec.dataset.sec = key === 'Lens' ? 'lens' : key.startsWith('Zoom') || key === 'Opening a word' ? 'zoom' : 'sound'; tuneSec.append(el('h3', '', key)); tuneRows.append(tuneSec); continue; }
+  if (!label) { tuneSec = el('div', 'sec'); tuneSec.dataset.sec = key === 'Lens' ? 'lens' : key.startsWith('Zoom') || key === 'Opening a word' ? 'zoom' : key === 'Opening glow' ? 'glow' : 'sound'; tuneSec.append(el('h3', '', key)); tuneRows.append(tuneSec); continue; }
   const box = tuneSec;                                    // this group's rows go in its own box
   if (label === 'custom') { box.append(key === 'presetList' ? presetBlock() : key === 'zoomSound' ? zoomBlock() : texBlock()); continue; }
   if (min === 'toggle') {                                 // a switch row: the glide on or off
@@ -2477,15 +2518,22 @@ function refreshTune() {                                // show every slider's c
   for (const [key] of TUNE) if (tuneInputs[key] && tuneInputs[key][0]) { const [inp, out, fmt] = tuneInputs[key], v = tuneGet(key); inp.value = v; out.textContent = fmt(v); }
 }
 function applySound(v) { for (const k of [...Sound.MORPH_KEYS, ...Sound.NOTE_KEYS]) if (k in v) Sound.set(k, v[k]); refreshTune(); Sound.test(); }
-function presetBlock() {                                // the presets, in one drop-down at the top of Sound; choosing one plays it
-  const box = el('label', 'presetwrap'), sel = presetSel = document.createElement('select');
+/* The presets, in a drop-down: one at the top of the Sound tab, one in the menu itself beside Sound. Choosing one
+   plays it, and both show the choice. */
+function presetSelect(prompt) {
+  const sel = document.createElement('select');
   sel.setAttribute('aria-label', 'Preset sounds');
-  sel.append(new Option(`Choose one of ${PRESETS.length} presets`, ''));
+  sel.append(new Option(prompt, ''));
   for (const [i, t] of PRESETS.entries()) sel.append(new Option(`${i + 1} · ${t.name}`, String(i)));
-  sel.addEventListener('change', () => { if (sel.value !== '') applySound(PRESETS[+sel.value].v); });
-  box.append(sel);
+  sel.addEventListener('change', () => { if (sel.value === '') return; for (const o of presetSels) o.value = sel.value; applySound(PRESETS[+sel.value].v); });
+  presetSels.push(sel);
+  return sel;
+}
+function presetBlock() {
+  const box = el('label', 'presetwrap'); box.append(presetSel = presetSelect(`Choose one of ${PRESETS.length} presets`));
   return box;
 }
+document.getElementById('menu-preset').append(presetSelect('Preset…'));
 function zoomBlock() {                                  // how the zoom shapes the sound: one of four
   const box = el('div', 'tex'), note = el('p', 'texnote'), btns = [];
   const show = () => {
@@ -2526,9 +2574,11 @@ function texBlock() {                                   // the list of saved tex
   draw();
   return box;
 }
-function placeTune() {
-  const b = document.getElementById('opts2').getBoundingClientRect(), mh = `calc(100vh - ${b.bottom + 20}px)`;
-  tuneEl.style.top = (b.bottom + 8) + 'px'; tuneEl.style.maxHeight = mh; tuneScroll.style.maxHeight = mh;
+function placeTune() {                                  // beside the menu where there is room, otherwise under it
+  const b = document.getElementById('mcard').getBoundingClientRect(), side = b.left >= 330 + 20;
+  const top = side ? b.top : b.bottom + 8, mh = `calc(100vh - ${top + 12}px)`;
+  tuneEl.style.top = top + 'px'; tuneEl.style.right = side ? (innerWidth - b.left + 8) + 'px' : '12px';
+  tuneEl.style.maxHeight = mh; tuneScroll.style.maxHeight = mh;
   railThumb();
 }
 function railThumb() {                                  // size and place the thumb to match the panel's scroll
@@ -2545,18 +2595,21 @@ function railTo(clientY) {                              // the thumb's middle fo
 tuneScroll.addEventListener('scroll', railThumb, { passive: true });
 tuneRail.addEventListener('pointerdown', e => { e.preventDefault(); tuneRail.setPointerCapture(e.pointerId); railTo(e.clientY); });
 tuneRail.addEventListener('pointermove', e => { if (tuneRail.hasPointerCapture(e.pointerId)) railTo(e.clientY); });
-const lensTuneBtn = document.getElementById('lens-tune'), zoomTuneBtn = document.getElementById('zoom-tune'), stateBtn = document.getElementById('state-btn');
-function showTune(mode) {                               // 'sound', 'lens', or null to close
-  if (mode && !tuneEl.hidden && tuneEl.dataset.mode === mode) mode = null;   // the same ▾ again closes it
-  tuneEl.hidden = !mode; if (mode) tuneEl.dataset.mode = mode;
-  tuneBtn.setAttribute('aria-expanded', String(mode === 'sound')); lensTuneBtn.setAttribute('aria-expanded', String(mode === 'lens'));
-  zoomTuneBtn.setAttribute('aria-expanded', String(mode === 'zoom')); stateBtn.setAttribute('aria-expanded', String(mode === 'zoom'));
-  if (mode) { tuneScroll.scrollTop = 0; placeTune(); }
+/* Fine-tune: one panel, its settings in tabs. The tab last looked at opens again. */
+const tuneTabs = [...document.querySelectorAll('#tune-tabs button')];
+let tuneTab = 'sound';
+function showTab(tab) {
+  tuneTab = tab; tuneEl.dataset.mode = tab;
+  for (const b of tuneTabs) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  for (const sec of tuneRows.querySelectorAll('.sec')) sec.hidden = sec.dataset.sec !== tab;
+  tuneScroll.scrollTop = 0; railThumb();
 }
-tuneBtn.addEventListener('click', () => showTune('sound'));
-lensTuneBtn.addEventListener('click', () => showTune('lens'));
-zoomTuneBtn.addEventListener('click', () => showTune('zoom'));
-stateBtn.addEventListener('click', () => showTune('zoom'));
+function showTune(open) {
+  tuneEl.hidden = !open; tuneBtn.setAttribute('aria-expanded', String(open));
+  if (open) { showTab(tuneTab); placeTune(); }
+}
+tuneBtn.addEventListener('click', () => showTune(tuneEl.hidden));
+for (const b of tuneTabs) b.addEventListener('click', () => showTab(b.dataset.tab));
 window.addEventListener('resize', () => { if (!tuneEl.hidden) placeTune(); });
 document.getElementById('tune-test').addEventListener('click', () => Sound.test());
 document.getElementById('tune-demo').addEventListener('click', () => Sound.demo());
@@ -2566,7 +2619,7 @@ document.getElementById('tune-reset').addEventListener('click', () => {
     if (!inp) { const [, set, v] = TOGGLES[key]; set(v); out.textContent = fmt(v); out.setAttribute('aria-pressed', String(v)); continue; }
     const v = SLIDERS[key] ? SLIDERS[key][2] : Sound.DEFAULTS[key]; tuneSet(key, v); out.textContent = fmt(v); inp.value = v;
   }
-  if (presetSel) presetSel.value = '';
+  for (const o of presetSels) o.value = '';
 });
 document.getElementById('tune-copy').addEventListener('click', async () => {
   const label = k => (TUNE.find(t => t[0] === k) || [, k])[1], fmtOf = k => (TUNE.find(t => t[0] === k) || [])[5] || (x => String(x));
@@ -2578,7 +2631,7 @@ document.getElementById('tune-copy').addEventListener('click', async () => {
 });
 const topicsBtn = document.getElementById('opt-topics'), topicSel = document.getElementById('topic'), topicWrap = document.getElementById('topicwrap');
 function fillTopics() {                                  // the picker: every topic the dictionary has (or, for a word, its kin)
-  topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; topicsBtn.setAttribute('aria-pressed', String(topicMode)); focusX.hidden = !focus && !path;
+  topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; syncView(); focusX.hidden = !focus && !path;
   if (path) { topicWrap.hidden = true; return; }
   if (focus) {
     for (const k of focus.kinds) { const o = el('option', '', `${LBL.group[k]} · ${kinMembers(focus.w, focus.rel, k).size}`); o.value = 'k:' + k; topicSel.append(o); }
@@ -2594,13 +2647,32 @@ function fillTopics() {                                  // the picker: every to
 }
 function setTopics(on) {                                 // letters <-> topics: a new sheet, seen whole
   if (!ready || on === topicMode) return;
-  topicMode = on; topicsBtn.setAttribute('aria-pressed', String(on));
+  topicMode = on; syncView();
   closeCard(); anim = null; vel.x = vel.y = 0; zv = 0;
   focus = null; pathClear(); pathSteps.textContent = ''; fillTopics();
   endless = endlessPref && !single(); showEndless(); topicWrap.hidden = !topicsOn();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
 }
-topicsBtn.addEventListener('click', () => { setTopics(!topicMode); Sound.ui(topicMode ? 'on' : 'off'); });
+/* View: the alphabet, a topic, or the path between two words; one at a time. A word's related words are a fourth
+   view, reached from the word itself, so none of the three shows pressed there. */
+const viewAlphaBtn = document.getElementById('view-alpha');
+function syncView() {
+  const pathOpen = !document.getElementById('path').hidden;
+  viewAlphaBtn.setAttribute('aria-pressed', String(!pathOpen && !topicMode && !focus));
+  topicsBtn.setAttribute('aria-pressed', String(!pathOpen && topicMode && !focus));
+  document.getElementById('opt-path').setAttribute('aria-pressed', String(pathOpen));
+  requestAnimationFrame(placePanel);                    // the masthead may have grown a picker
+}
+function setView(v) {
+  if (!ready) return;
+  const pathOpen = !document.getElementById('path').hidden;
+  if (v === 'path') { showPath(!pathOpen); Sound.ui(pathOpen ? 'off' : 'on'); return; }
+  if (pathOpen) showPath(false);                        // closes the form, and the path if one is shown
+  if (focus) focusClose();
+  setTopics(v === 'topics'); syncView(); Sound.ui('on');
+}
+viewAlphaBtn.addEventListener('click', () => setView('alpha'));
+topicsBtn.addEventListener('click', () => setView('topics'));
 topicSel.addEventListener('change', () => {
   if (focus) {                                             // a word's kin: another kind of link, or one of its topics
     const v = topicSel.value;
@@ -2972,8 +3044,9 @@ function pathClose() { const was = !!path; pathClear(); pathSteps.textContent = 
 function showPath(open) {
   pathEl.hidden = !open; pathBtn.setAttribute('aria-pressed', String(open));
   if (open) { setMenu(false); (pathA.value ? pathB : pathA).focus(); } else pathClose();
+  syncView();
 }
-pathBtn.addEventListener('click', () => showPath(pathEl.hidden));
+pathBtn.addEventListener('click', () => setView('path'));
 document.getElementById('path-x').addEventListener('click', () => showPath(false));
 document.getElementById('path-form').addEventListener('submit', e => { e.preventDefault(); pathA.blur(); pathB.blur(); pathFind(); });
 
