@@ -66,6 +66,9 @@ body {
 #dictwrap::after, #topicwrap::after { content: "▾"; color: var(--rubric); font-size: 12px; margin-left: 3px; pointer-events: none; }
 .opts button:disabled { opacity: .4; cursor: default; }
 #topicwrap #topic { max-width: min(320px, calc(100vw - 132px)); }
+#titlepick { position: fixed; z-index: 1; cursor: pointer; }
+#titlepick[hidden] { display: none; }
+#titlepick select { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; cursor: pointer; font-size: 16px; }
 #path { left: 12px; top: 116px; width: min(360px, calc(100vw - 24px)); padding: 8px 10px 9px; z-index: 3; font-size: 15px; }
 #path[hidden], #caption[hidden] { display: none; }
 #path form { display: flex; gap: 6px; align-items: center; }
@@ -252,6 +255,8 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
   <label id="dictwrap"><select id="dict" aria-label="Dictionary"></select></label>
   <label id="topicwrap" hidden><select id="topic" aria-label="Topic"></select></label><button type="button" id="focus-x" hidden aria-label="Back" title="Back">×</button>
 </header>
+<!-- In Topics the topic's name on the sheet is the picker: this sits over it, unseen, and opens the list. -->
+<label id="titlepick" hidden></label>
 
 <button id="menu" class="label" type="button" aria-label="Settings" aria-expanded="false"><i></i></button>
 
@@ -979,6 +984,7 @@ function draw() {
   drawN++;
   let lastFont = '';
   g.textBaseline = 'alphabetic';
+  const pickTitle = topicsOn() && !focus && !path; let titleBox = null;
   for (const cell of visibleCells(ox, oy, s)) {
     const r = cell.r, dx = cell.dx, dy = cell.dy;
     const rx = ox + (r.x + dx) * s, ry = oy + (r.y + dy) * s, rw = CW * s, rh = CH * s;
@@ -987,8 +993,14 @@ function draw() {
     if (r.born) dirty = true;
     if (r.title && r.titleFs * s > 4) {               // a topic's name (or the word whose kin these are), above its field
       g.globalAlpha = ra; g.fillStyle = C.rubric; g.textAlign = 'center';
-      g.font = `${r.sub ? '' : 'italic '}${(r.titleFs * s).toFixed(1)}px ${WORD_FONT}`; lastFont = '';
-      g.fillText(r.title, rx + rw / 2, ry - (r.sub ? 100 : 70) * s);
+      const F = r.titleFs * s, ty = ry - (r.sub ? 100 : 70) * s;
+      g.font = `${r.sub ? '' : 'italic '}${F.toFixed(1)}px ${WORD_FONT}`; lastFont = '';
+      if (pickTitle) {                                 // a topic's name is its own picker: a hand-drawn ▾ after it
+        const tw = g.measureText(r.title).width, cw = F * 0.62, x0 = rx + rw / 2 - (tw + cw) / 2;
+        g.textAlign = 'left'; g.fillText(r.title, x0, ty); g.textAlign = 'center';
+        drawCaret(g, x0 + tw + cw * 0.6, ty - F * 0.28, F * 0.2);
+        titleBox = { x: x0 - F * 0.1, y: ty - F * 0.85, w: tw + cw + F * 0.2, h: F * 1.05 };
+      } else g.fillText(r.title, rx + rw / 2, ty);
       if (r.sub) { g.fillStyle = C.inkSoft; g.font = `italic ${(52 * s).toFixed(1)}px ${TEXT_FONT}`; g.fillText(r.sub, rx + rw / 2, ry - 30 * s); }
     }
     if (r.thread) {                                   // a path: faint ink threads to each word's own kin; the path itself in gold
@@ -1192,6 +1204,7 @@ function draw() {
   if (intro && intro.textA > 0.01) drawWelcome(g, ox, oy, s);
   if (moreToSet) dirty = true;
   g.globalAlpha = 1;
+  placeTitlePick(titleBox);
   if (turning) dirty = true;
   wasSettled = settled;
   const progress = shownWords ? turnedWords / shownWords : 0;
@@ -2620,7 +2633,24 @@ document.getElementById('tune-copy').addEventListener('click', async () => {
   setTimeout(() => { b.textContent = 'Copy'; }, 1400);
 });
 const topicsBtn = document.getElementById('opt-topics'), topicSel = document.getElementById('topic'), topicWrap = document.getElementById('topicwrap');
+/* The topic's name, drawn on the sheet, with a ▾ as if drawn with a pen: two strokes meeting, a little uneven. */
+function drawCaret(g, x, y, h) {
+  g.save(); g.strokeStyle = C.rubric; g.lineWidth = Math.max(1, h * 0.3); g.lineCap = g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x - h * 1.05, y - h * 0.55); g.quadraticCurveTo(x - h * 0.45, y + h * 0.05, x, y + h * 0.62);
+  g.quadraticCurveTo(x + h * 0.4, y - h * 0.02, x + h * 0.98, y - h * 0.62); g.stroke(); g.restore();
+}
+const titlePick = document.getElementById('titlepick');
+let titlePickKey = '';
+function placeTitlePick(b) {                            // the unseen picker follows the name as the sheet moves
+  if (b) { const px = Math.max(0, (44 - b.h) / 2); b = { x: b.x - px, y: b.y - px, w: b.w + 2 * px, h: b.h + 2 * px }; }   // a finger's width at least
+  const on = !!b && b.x + b.w > 0 && b.x < vw && b.y + b.h > 0 && b.y < vh;
+  const key = on ? [b.x, b.y, b.w, b.h].map(Math.round).join(',') : '';
+  if (key === titlePickKey) return;
+  titlePickKey = key; titlePick.hidden = !on;
+  if (on) Object.assign(titlePick.style, { left: Math.round(b.x) + 'px', top: Math.round(b.y) + 'px', width: Math.round(b.w) + 'px', height: Math.round(b.h) + 'px' });
+}
 function fillTopics() {                                  // the picker: every topic the dictionary has (or, for a word, its kin)
+  if (topicSel.parentNode !== topicWrap) topicWrap.append(topicSel);   // in the masthead, except for a topic (below)
   topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; syncView(); focusX.hidden = !focus && !path;
   if (path) { topicWrap.hidden = true; return; }
   if (focus) {
@@ -2633,14 +2663,15 @@ function fillTopics() {                                  // the picker: every to
   for (const n of names) { const o = el('option', '', n); o.value = n; topicSel.append(o); }   // its size is in the credit line
   let want = ''; try { want = localStorage.getItem('dictionarium.topic.' + dict.id) || ''; } catch (e) {}
   topicName = TOPICS[want] ? want : TOPICS[DEFAULT_TOPIC[dict.id]] ? DEFAULT_TOPIC[dict.id] : names[0];
-  topicSel.value = topicName; topicWrap.hidden = !topicsOn();
+  topicSel.value = topicName; topicWrap.hidden = true;
+  if (topicsOn()) titlePick.append(topicSel);           // a topic's own name opens the list (Sam, 3 Dec 2026)
 }
 function setTopics(on) {                                 // letters <-> topics: a new sheet, seen whole
   if (!ready || on === topicMode) return;
   topicMode = on; syncView();
   closeCard(); anim = null; vel.x = vel.y = 0; zv = 0;
   focus = null; pathClear(); pathSteps.textContent = ''; fillTopics();
-  endless = endlessPref && !single(); showEndless(); topicWrap.hidden = !topicsOn();
+  endless = endlessPref && !single(); showEndless();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
 }
 /* View: the alphabet or a topic. A path and a word's related words are reached by doing something (typing two
