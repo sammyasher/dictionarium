@@ -1794,12 +1794,12 @@ const Sound = (() => {
   }
   try { Object.assign(P, JSON.parse(localStorage.getItem('dictionarium.tune') || '{}')); } catch (e) {}
   const cache = new Map(), pending = []; let cacheLen = 0;
-  /* `on` is the Sound switch: it covers only the notes of words turning while zooming, and is off unless
-     switched on. The opening's notes, chord and air, and the small sounds of the controls, always play. */
-  on = false;
+  /* `on` is the Sound switch: it covers only the notes of words turning while zooming, and is on unless
+     switched off (Sam, 4 Dec 2026). The opening's notes, chord and air, and the small sounds of the controls, always play. */
+  on = true;
   try {
     if (localStorage.getItem('dictionarium.soundv') !== '2') { localStorage.removeItem('dictionarium.sound'); localStorage.setItem('dictionarium.soundv', '2'); }
-    on = localStorage.getItem('dictionarium.sound') === '1';
+    on = localStorage.getItem('dictionarium.sound') !== '0';
   } catch (e) {}
   const STEPS = [0, 2, 4, 7, 9];
   const hz = i => 146.83 * Math.pow(2, (12 * Math.floor(i / 5) + STEPS[((i % 5) + 5) % 5]) / 12);   // step 0 = D3
