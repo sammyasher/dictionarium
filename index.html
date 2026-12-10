@@ -61,6 +61,14 @@ body {
 }
 #dictwrap, #topicwrap { display: block; margin-top: 3px; white-space: nowrap; }
 #topicwrap[hidden], #focus-x[hidden] { display: none; }
+/* Find a word (the alphabet only): a ruled line under the dictionary's name, written in like the path's words. */
+#find { display: block; margin-top: 5px; }
+#find[hidden], #find-note[hidden] { display: none; }
+#find-q { width: 176px; max-width: 100%; font: italic 16px/1.2 var(--font-text); color: var(--ink); background: none; border: 0; border-radius: 0;
+  border-bottom: 1px solid rgba(138,44,26,.35); padding: 2px 0; margin: 0; -webkit-appearance: none; appearance: none; }
+#find-q::placeholder { color: var(--ink-soft); opacity: .75; }
+#find-q:focus { outline: none; border-bottom-color: var(--rubric); }
+#find-note { display: block; margin-top: 3px; font: italic 13px/1.2 var(--font-text); color: var(--ink-soft); }
 #topicwrap { display: inline-block; }
 #focus-x { font: 18px/1 var(--font-text); color: var(--rubric); background: none; border: 0; cursor: pointer; padding: 0 2px 0 10px; vertical-align: 1px; }
 #dictwrap::after, #topicwrap::after { content: "▾"; color: var(--rubric); font-size: 12px; margin-left: 3px; pointer-events: none; }
@@ -253,6 +261,8 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 <header id="masthead" class="label">
   <h1>Dictionarium</h1>
   <label id="dictwrap"><select id="dict" aria-label="Dictionary"></select></label>
+  <form id="find" role="search" autocomplete="off"><input id="find-q" list="find-words" aria-label="Find a word" enterkeyhint="search" spellcheck="false" autocapitalize="off" autocorrect="off"><span id="find-note" hidden aria-live="polite"></span></form>
+  <datalist id="find-words"></datalist>
   <label id="topicwrap" hidden><select id="topic" aria-label="Topic"></select></label><button type="button" id="focus-x" hidden aria-label="Back" title="Back">×</button>
 </header>
 <!-- In Topics the topic's name on the sheet is the picker: this sits over it, unseen, and opens the list. -->
@@ -262,7 +272,8 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 
 <!-- The settings, behind the menu label on every screen: closed whenever the app opens. Read top to bottom from the
      most used: what the sheet shows (the alphabet or a topic), the path, word size, how the sheet looks, offensive
-     words, sound; the fine-tuning behind one door. No headings: a line between each group (Sam, 3 Dec 2026). -->
+     words, sound with its fine-tuning (in the sound group, Sam, 10 Dec 2026). No headings: a line between each group
+     (Sam, 3 Dec 2026). -->
 <div id="panel">
 <div id="mcard" class="label opts">
   <div class="seg" role="group" aria-label="View">
@@ -291,8 +302,7 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
     <button type="button" id="opt-sound" aria-pressed="false" title="Notes as words turn into their entries while zooming">Sound</button>
     <label class="presetwrap" id="menu-preset"></label>
   </div>
-  <hr>
-  <button type="button" id="tune-btn" class="finetune" aria-expanded="false" aria-controls="tune">Fine-tune…</button>
+  <button type="button" id="tune-btn" class="finetune" aria-expanded="false" aria-controls="tune">Fine-tune sound…</button>
   <p class="byline">by Sam Friedman</p>
 </div>
 </div>
@@ -370,7 +380,8 @@ const LABELS = {
     start: (a, b, n) => ['From ', W(a), ' to ', W(b), `: ${n} ${n === 1 ? 'step' : 'steps'}.`],
     steps: n => `${n} ${n === 1 ? 'step' : 'steps'}`,
     group: { syn: 'Synonyms', ant: 'Opposites', hyper: 'Broader terms', hypo: 'Narrower terms', coord: 'Of the same kind', rel: 'Related terms', use: 'In its definition', usedBy: 'Defined with it', topic: 'Topic' },
-    related: 'Related words'
+    related: 'Related words',
+    find: 'Find a word…', notFound: t => `${t}: not in this dictionary`
   },
   es: {
     pos: { n: 's.', v: 'v.', adj: 'adj.', adv: 'adv.', prep: 'prep.', pron: 'pron.', conj: 'conj.', determiner: 'det.', num: 'num.', interj: 'interj.', art: 'art.' },
@@ -388,7 +399,8 @@ const LABELS = {
     start: (a, b, n) => ['De ', W(a), ' a ', W(b), `: ${n} ${n === 1 ? 'paso' : 'pasos'}.`],
     steps: n => `${n} ${n === 1 ? 'paso' : 'pasos'}`,
     group: { syn: 'Sinónimos', ant: 'Antónimos', hyper: 'Hiperónimos', hypo: 'Hipónimos', coord: 'Términos coordinados', rel: 'Términos relacionados', use: 'En su definición', usedBy: 'La usan en su definición', topic: 'Categoría' },
-    related: 'Palabras relacionadas'
+    related: 'Palabras relacionadas',
+    find: 'Buscar una palabra…', notFound: t => `${t}: no está en este diccionario`
   }
 };
 let LBL = LABELS.en;
@@ -445,6 +457,10 @@ try { coarse = localStorage.getItem('dictionarium.coarse') !== '0'; } catch (e) 
 /* How words turn into their entries: each word on its own, when its entry is large enough to read
    (the default), or all of a letter's words at once ("Turn together"). */
 let together = false;
+const findForm = document.getElementById('find'), findQ = document.getElementById('find-q');   // finding a word (see findWord)
+const findNote = document.getElementById('find-note'), findWords = document.getElementById('find-words');
+const FOUND_LIFE = 3400;
+let found = null, findNoteTimer = 0;                  // found: the word just found, glowing a moment once the view arrives
 try { together = localStorage.getItem('dictionarium.together') === '1'; } catch (e) {}
 try { endless = localStorage.getItem('dictionarium.endless') !== '0'; } catch (e) {}
 let endlessPref = endless;                           // the Endless choice; Topics sets it aside while it is on
@@ -851,7 +867,7 @@ function entryFor(w, sl) {
 }
 
 /* ---------- camera ---------- */
-const insets = () => ({ top: single() ? 100 : 78, bottom: 44 });   // room for the masthead above (and its topic picker) and the credit below
+const insets = () => ({ top: single() ? 100 : 106, bottom: 44 });  // room for the masthead above (its find line, or its topic picker) and the credit below
 function measureView() {
   const r = canvas.getBoundingClientRect();
   vw = Math.max(1, r.width); vh = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -972,6 +988,18 @@ function draw() {
   let shownWords = 0, turnedWords = 0;               // how far through the turning the view is, for the sound
   const lens = lensNow(s), now = performance.now();
   tickOpens(now); openHits = [];
+  if (found && found.t0) {                            // a found word: the opening's warm glow, briefly, behind it
+    const age = now - found.t0, L = found.w.L[layoutTo];
+    if (age > FOUND_LIFE || !L) found = null;
+    else {
+      const a = smooth(0, 260, age) * (1 - smooth(FOUND_LIFE * 0.4, FOUND_LIFE, age));
+      const cx = ox + found.x * s, cy = oy + found.y * s, R = Math.max(L.w * s * 1.1, L.h * s * 3.4, 44);
+      const gr = g.createRadialGradient(cx, cy, R * 0.08, cx, cy, R);
+      gr.addColorStop(0, 'rgba(232,172,72,.85)'); gr.addColorStop(0.45, 'rgba(206,138,52,.38)'); gr.addColorStop(1, 'rgba(170,104,40,0)');
+      g.globalAlpha = a; g.fillStyle = gr; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.globalAlpha = 1;
+      dirty = true;
+    }
+  }
   const fdt = Math.min(34, now - (lastDrawT || now)); lastDrawT = now;
   // How long a word takes to turn: the turning notes' attack, so the picture and the sound are one gesture.
   const turnMs = REDUCED || !TURNANIM.timed ? 0 : (a => a < 25 ? 0 : Math.min(a, 450))(Sound.turnMs());
@@ -2611,7 +2639,7 @@ function showTune(open) {
   tuneEl.hidden = !open; tuneBtn.setAttribute('aria-expanded', String(open));
   if (open) { showTab(tuneTab); placeTune(); }
 }
-tuneBtn.addEventListener('click', () => showTune(tuneEl.hidden));
+tuneBtn.addEventListener('click', () => { if (tuneEl.hidden) tuneTab = 'sound'; showTune(tuneEl.hidden); });   // it sits with Sound, so it opens there
 for (const b of tuneTabs) b.addEventListener('click', () => showTab(b.dataset.tab));
 window.addEventListener('resize', () => { if (!tuneEl.hidden) placeTune(); });
 document.getElementById('tune-test').addEventListener('click', () => Sound.test());
@@ -2650,6 +2678,7 @@ function placeTitlePick(b) {                            // the unseen picker fol
   if (on) Object.assign(titlePick.style, { left: Math.round(b.x) + 'px', top: Math.round(b.y) + 'px', width: Math.round(b.w) + 'px', height: Math.round(b.h) + 'px' });
 }
 function fillTopics() {                                  // the picker: every topic the dictionary has (or, for a word, its kin)
+  findForm.hidden = single(); findQ.placeholder = LBL.find; findNote.hidden = true;   // finding a word: the alphabet only
   if (topicSel.parentNode !== topicWrap) topicWrap.append(topicSel);   // in the masthead, except for a topic (below)
   topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; syncView(); focusX.hidden = !focus && !path;
   if (path) { topicWrap.hidden = true; return; }
@@ -3001,6 +3030,36 @@ for (const inp of [pathA, pathB]) inp.addEventListener('input', () => {   // sug
   const p = plain(inp.value.trim()); pathWords.textContent = '';
   if (p.length < 2) return;
   let k = 0; for (const w of allWords) { if (w.P.length && plain(w.w).startsWith(p)) { pathWords.append(el('option', '', w.w)); if (++k >= 12) break; } }
+});
+/* Find a word (Sam, 10 Dec 2026): type a word in the masthead and the view glides to it, near enough to read the
+   words around it but before they turn, and the word glows a moment. On the endless plane, its nearest copy. */
+function findLookup(text) {                               // exact, then ignoring case, then ignoring accents too; only words on the sheet
+  const t = text.trim(); if (!t) return null;
+  const on = w => w.P.length && w.L[layoutTo], lo = t.toLowerCase(), p = plain(t);
+  return allWords.find(w => w.w === t && on(w)) || allWords.find(w => w.w.toLowerCase() === lo && on(w))
+      || allWords.find(w => on(w) && plain(w.w) === p) || null;
+}
+function findWord() {
+  if (!ready || intro || single()) return;
+  const w = findLookup(findQ.value);
+  if (!w) {
+    if (!findQ.value.trim()) return;
+    findNote.textContent = LBL.notFound(findQ.value.trim()); findNote.hidden = false;
+    clearTimeout(findNoteTimer); findNoteTimer = setTimeout(() => { findNote.hidden = true; }, 2600); return;
+  }
+  findQ.value = w.w; findQ.blur(); findNote.hidden = true; setMenu(false); closeCard(); vel.x = vel.y = 0;
+  const p = placeOf(w, { x: cam.x, y: cam.y }), r = regions[w.ri];
+  const sT = Math.max(cam.s, Math.min(maxS, 0.85 * (together ? (r.flip[layoutTo] || flipScale(r, layoutTo)) : turnFrom(r))));
+  found = { w, x: p.x, y: p.y, t0: 0 }; dirty = true;
+  flyTo(p.x, p.y, sT, () => { if (found && found.w === w) { found.t0 = performance.now(); dirty = true; } });
+}
+findForm.addEventListener('submit', e => { e.preventDefault(); findWord(); });
+findQ.addEventListener('input', e => {                    // suggestions: words that begin with what is typed
+  findNote.hidden = true;
+  if (e.inputType === 'insertReplacementText' || !e.inputType) { findWord(); return; }   // a suggestion was picked
+  const p = plain(findQ.value.trim()); findWords.textContent = '';
+  if (!p.length) return;
+  let k = 0; for (const w of allWords) { if (w.P.length && plain(w.w).startsWith(p)) { findWords.append(el('option', '', w.w)); if (++k >= 12) break; } }
 });
 function placeOf(w, near) {                               // a word's centre on the sheet; on the endless plane, its copy nearest `near`
   const L = w.L[layoutTo], x0 = L.x + L.w / 2, y0 = L.y + L.h / 2;
