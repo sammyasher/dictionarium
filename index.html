@@ -381,7 +381,7 @@ const LABELS = {
     steps: n => `${n} ${n === 1 ? 'step' : 'steps'}`,
     group: { syn: 'Synonyms', ant: 'Opposites', hyper: 'Broader terms', hypo: 'Narrower terms', coord: 'Of the same kind', rel: 'Related terms', use: 'In its definition', usedBy: 'Defined with it', topic: 'Topic' },
     related: 'Related words',
-    find: 'Find a word…', notFound: t => `${t}: not in this dictionary`
+    find: 'Search…', notFound: t => `${t}: not in this dictionary`
   },
   es: {
     pos: { n: 's.', v: 'v.', adj: 'adj.', adv: 'adv.', prep: 'prep.', pron: 'pron.', conj: 'conj.', determiner: 'det.', num: 'num.', interj: 'interj.', art: 'art.' },
@@ -400,7 +400,7 @@ const LABELS = {
     steps: n => `${n} ${n === 1 ? 'paso' : 'pasos'}`,
     group: { syn: 'Sinónimos', ant: 'Antónimos', hyper: 'Hiperónimos', hypo: 'Hipónimos', coord: 'Términos coordinados', rel: 'Términos relacionados', use: 'En su definición', usedBy: 'La usan en su definición', topic: 'Categoría' },
     related: 'Palabras relacionadas',
-    find: 'Buscar una palabra…', notFound: t => `${t}: no está en este diccionario`
+    find: 'Buscar…', notFound: t => `${t}: no está en este diccionario`
   }
 };
 let LBL = LABELS.en;
@@ -1789,6 +1789,10 @@ const Sound = (() => {
     ['Phrygian five (1 ♭2 ♭3 4 5)', [0, 1, 3, 5, 7]]];
   const NOTE_KEYS = ['scale', 'root', 'octave'];
   const P = { ...DEFAULTS };
+  /* The level of every sound but the opening's (words turning, the controls, Test and Demo), above each sound's own
+     note volume ("gain"), so presets and saved settings keep their balance. 1.4 (about 3 dB louder): Sam found them a
+     little quiet for most people (10 Dec 2026). The opening's notes are set apart and unchanged. */
+  const FX = 1.4;
   /* Textures: while Drift is on, the settings below are blended between saved textures and used in place of P's,
      without touching what is saved. V(k) is the value in use. */
   const MORPH_KEYS = ['tone', 'mid', 'reverb', 'ring', 'bright', 'attack', 'gain', 'pitch', 'spread', 'curve', 'focus', 'wave'];
@@ -1812,6 +1816,7 @@ const Sound = (() => {
     if (k === 'bright') return clamp(v * (1.6 - d) + 0.05 * (1 - d), 0.02, 0.6);
     return v;
   };
+  const fxGain = () => V('gain') * FX;                  // a note's volume as heard: see FX
   function setZoom(mode, d) { zmode = mode; depth = clamp(d, 0, 1); }
   function noteHz(step) {                                // a turning note's pitch from the scale, key and octave in use
     const pickNext = live && live._notes && Math.random() < live._notes.w;   // drifting: this note from the next texture?
@@ -1951,7 +1956,7 @@ const Sound = (() => {
       const pan = (e.x / w * 2 - 1) * 0.6, at = j * 0.035 + Math.random() * 0.02;
       const r = Math.hypot(e.x / w * 2 - 1, e.y / h * 2 - 1);                // 0 at the centre of the screen, 1 at the middle of an edge
       const near = 0.05 + 0.95 * Math.exp(-((r / V('focus')) ** 2));        // full volume at the centre, a whisper at the edges
-      turnNote(dir ? dir > 0 : e.up, high, V('gain') * v * near / Math.sqrt(k), pan, at);
+      turnNote(dir ? dir > 0 : e.up, high, fxGain() * v * near / Math.sqrt(k), pan, at);
     }
     pending.length = 0;
   }
@@ -1980,7 +1985,7 @@ const Sound = (() => {
      Heard even with Sound off. Returns its length in ms. */
   function demo() {
     if (!wake()) return 0;
-    const at = (ms, high, pan, amp) => setTimeout(() => turnNote(true, clamp(high, 0, 1), V('gain') * amp, clamp(pan, -1, 1), 0, true), ms);
+    const at = (ms, high, pan, amp) => setTimeout(() => turnNote(true, clamp(high, 0, 1), fxGain() * amp, clamp(pan, -1, 1), 0, true), ms);
     let t = 0;
     for (let j = 0; j < 6; j++) at(t + j * 220, j / 5, -0.5 + j * 0.2, 1);          // up
     t += 6 * 220 + 600;
@@ -1994,13 +1999,13 @@ const Sound = (() => {
   }
   function test() {                                      // a strum of turning notes, low to high, at full volume
     if (!wake()) return;
-    for (let j = 0; j < 6; j++) turnNote(true, j / 5, V('gain'), (j / 5 * 2 - 1) * 0.6, j * 0.09, true);   // heard even with Sound off
+    for (let j = 0; j < 6; j++) turnNote(true, j / 5, fxGain(), (j / 5 * 2 - 1) * 0.6, j * 0.09, true);   // heard even with Sound off
   }
   /* The controls' small sounds: in the words' own voice (the sound that is set: its scale, key, timbre and attack),
      and as soft as one word turning quietly, never louder than the words (Sam, 30 Nov 2026). */
   function ui(kind) {
     if (!wake()) return;
-    const gain = V('gain') * 0.35, base = 4 + Math.round(V('pitch'));
+    const gain = fxGain() * 0.35, base = 4 + Math.round(V('pitch'));
     const N = (step, at = 0, pan = 0) => voice(string(0, 4, noteHz(base + step)), gain, pan, at, V('attack') / 1000);
     if (kind === 'on') { N(1); N(3, 0.07); }
     else if (kind === 'off') { N(3); N(1, 0.07); }
