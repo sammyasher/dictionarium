@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <!--
+  Copyright (c) 2026 Sam Friedman. All rights reserved. Source: https://github.com/sammyasher/dictionarium-source
+
   Dictionarium, by Sam Friedman.
   An interactive dictionary explored like a sheet under a magnifying glass. Definitions are copied from
   Wiktionary (CC BY-SA); see dictionaries.json for each dictionary's source.
@@ -8,6 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Sam Friedman">
+<meta name="copyright" content="© 2026 Sam Friedman. All rights reserved.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dictionarium</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +24,7 @@
   --desk: #2b2019;
   --paper: #e9dcc0;
   --paper-light: #f3ead4;
+  --rule: rgba(42,31,22,.16);
   --ink: #2a1f16;
   --ink-soft: #6a5846;
   --rubric: #8a2c1a;
@@ -117,6 +121,15 @@ body.menu-open #panel { display: flex; }
 #mcard .seg[hidden] { display: none; }
 #mcard .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 #mcard button { white-space: nowrap; padding: 8px 6px; }
+/* Each group framed by a faint line, its choices parted by the same line, so every choice reads as a button and
+   the choices of a group read as one control (Sam, 10 Dec 2026). */
+#mcard .seg, #mcard .grid2 { gap: 0; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
+#mcard .seg > button { border-radius: 0; }
+#mcard .seg > button + button:not([hidden]) { border-left: 1px solid var(--rule); }
+#mcard .grid2 > button { border-radius: 0; }
+#mcard .grid2 > button:nth-child(even) { border-left: 1px solid var(--rule); }
+#mcard .grid2 > button:nth-child(n+3) { border-top: 1px solid var(--rule); }
+#mcard .wide, #opt-sound { border: 1px solid var(--rule); border-radius: 3px; }
 #mcard hr { border: 0; border-top: 1px solid rgba(42,31,22,.14); margin: 2px 0; }
 #mcard .soundrow { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
 #mcard .presetwrap select { font-size: 14px; }
@@ -271,9 +284,9 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 <button id="menu" class="label" type="button" aria-label="Settings" aria-expanded="false"><i></i></button>
 
 <!-- The settings, behind the menu label on every screen: closed whenever the app opens. Read top to bottom from the
-     most used: what the sheet shows (the alphabet or a topic), the path, word size, how the sheet looks, offensive
-     words, sound with its fine-tuning (in the sound group, Sam, 10 Dec 2026). No headings: a line between each group
-     (Sam, 3 Dec 2026). -->
+     most used: what the sheet shows (the alphabet or a topic), the path, word size, the endless
+     plane (one wide switch), how the sheet looks with offensive words in the same block (Sam, 10 Dec 2026), sound with its fine-tuning (in the sound group, Sam, 10 Dec 2026). No headings: a line between each group
+     (Sam, 3 Dec 2026); each group framed, its choices parted by thin lines (Sam, 10 Dec 2026). -->
 <div id="panel">
 <div id="mcard" class="label opts">
   <div class="seg" role="group" aria-label="View">
@@ -289,14 +302,14 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
     <button type="button" id="mode-freq" aria-pressed="false" title="Still in A–Z order; the most used words of each letter are given more room">Frequency</button>
   </div>
   <hr>
+  <button type="button" id="opt-endless" class="wide" aria-pressed="true">Endless</button>
+  <hr>
   <div class="grid2">
-    <button type="button" id="opt-endless" aria-pressed="true">Endless</button>
     <button type="button" id="opt-shade" aria-pressed="false">Letter shade</button>
     <button type="button" id="opt-lens" aria-pressed="false" title="Words near the centre swell as you peer closer">Lens</button>
     <button type="button" id="opt-slider" aria-pressed="false">Zoom slider</button>
+    <button type="button" id="opt-coarse" aria-pressed="true">Offensive words</button>
   </div>
-  <hr>
-  <button type="button" id="opt-coarse" class="wide" aria-pressed="true">Offensive words</button>
   <hr>
   <div class="soundrow">
     <button type="button" id="opt-sound" aria-pressed="false" title="Notes as words turn into their entries while zooming">Sound</button>
@@ -320,7 +333,7 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 
 <div id="zoom" class="label" hidden role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="knob"></div></div>
 
-<div id="foot" class="label"><span id="foot-text"></span></div>
+<div id="foot" class="label"><span id="foot-text"></span><span id="foot-c"> · © 2026 Sam Friedman. All rights reserved.</span></div>
 
 <aside id="card" class="label" hidden aria-live="polite">
   <button id="close" type="button" aria-label="Close definition">×</button>

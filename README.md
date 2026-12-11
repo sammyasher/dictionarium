@@ -13,3 +13,6 @@ by Hermit Dave (counted from OpenSubtitles), under CC BY-SA 4.0.
 
 This repository holds only the published page; it is updated by a script from the
 private source.
+
+© 2026 Sam Friedman. All rights reserved. This covers the app's own code and design; the
+definitions and word frequencies keep their own licences, above.
