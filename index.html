@@ -300,6 +300,7 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
   <div class="seg" role="group" aria-label="Word size">
     <button type="button" id="mode-alpha" aria-pressed="true" title="Every word in a letter given the same room, in A–Z order">Alphabetical</button>
     <button type="button" id="mode-freq" aria-pressed="false" title="Still in A–Z order; the most used words of each letter are given more room">Frequency</button>
+    <button type="button" id="mode-gender" aria-pressed="false" hidden title="Only the nouns, each gathered into the article it takes, which the sheet spells out">Gender</button>
   </div>
   <hr>
   <button type="button" id="opt-endless" class="wide" aria-pressed="true">Endless</button>
@@ -394,7 +395,7 @@ const LABELS = {
     steps: n => `${n} ${n === 1 ? 'step' : 'steps'}`,
     group: { syn: 'Synonyms', ant: 'Opposites', hyper: 'Broader terms', hypo: 'Narrower terms', coord: 'Of the same kind', rel: 'Related terms', use: 'In its definition', usedBy: 'Defined with it', topic: 'Topic' },
     related: 'Related words',
-    find: 'Search…', notFound: t => `${t}: not in this dictionary`
+    find: 'Search…', notFound: t => `${t}: not in this dictionary`, notNoun: t => `${t}: not among the nouns`
   },
   es: {
     pos: { n: 's.', v: 'v.', adj: 'adj.', adv: 'adv.', prep: 'prep.', pron: 'pron.', conj: 'conj.', determiner: 'det.', num: 'num.', interj: 'interj.', art: 'art.' },
@@ -413,7 +414,7 @@ const LABELS = {
     steps: n => `${n} ${n === 1 ? 'paso' : 'pasos'}`,
     group: { syn: 'Sinónimos', ant: 'Antónimos', hyper: 'Hiperónimos', hypo: 'Hipónimos', coord: 'Términos coordinados', rel: 'Términos relacionados', use: 'En su definición', usedBy: 'La usan en su definición', topic: 'Categoría' },
     related: 'Palabras relacionadas',
-    find: 'Buscar…', notFound: t => `${t}: no está en este diccionario`
+    find: 'Buscar…', notFound: t => `${t}: no está en este diccionario`, notNoun: t => `${t}: no está entre los sustantivos`
   }
 };
 let LBL = LABELS.en;
@@ -433,6 +434,41 @@ const ARRANGEMENTS = {
     }
   }
 };
+
+/* Gender (Sam, 11 Dec 2026): instead of the alphabet, the sheet spells the language's articles, each built from the
+   nouns that take it, in A–Z order across its letters. Only nouns; a noun is filed by the gender its dictionary gives
+   (the `g` of its noun sections). Nouns given both masculine and feminine (el/la estudiante; el capital, la capital)
+   fill the slash between the two articles, EL / LA, where the language has such a group; in German they go under
+   their first gender. On a wide screen the articles run in one line; on a tall one, one above the other. */
+const ARTICLES = {
+  es: [['EL', 'm'], ['/', 'mf'], ['LA', 'f']],
+  fr: [['LE', 'm'], ['/', 'mf'], ['LA', 'f']],
+  de: [['DER', 'm'], ['DIE', 'f'], ['DAS', 'n']]
+};
+let genderOn = false, gLines = [];                       // gLines: the articles of each line of the sheet
+function lineCells(line) {                               // a line's letters as [char, group], with a space between words
+  const out = [];
+  line.forEach(([art, g], i) => {
+    if (i && art !== '/' && line[i - 1][0] !== '/') out.push(null);
+    for (const ch of art) out.push([ch, g]);
+  });
+  return out;
+}
+const articlesOf = d => d && ARTICLES[d.lang] || null;
+function oneGender(g) {                                  // a noun section's gender, as m, f, n or mf
+  g = String(g).replace(/<[^>]*>/g, '').replace(/-p$/, '');
+  if (/^mf/.test(g) || /\bm\b.*\bf\b|\bf\b.*\bm\b/.test(g)) return 'mf';
+  return /^[mfn]/.test(g) ? g[0] : null;
+}
+function genderOf(w, arts) {                             // the group a word is gathered into, or null (not a noun)
+  const gs = []; for (const sec of w.P) if (sec.pos === 'n' && sec.g) { const g = oneGender(sec.g); if (g && !gs.includes(g)) gs.push(g); }
+  if (!gs.length) return null;
+  const has = k => arts.some(a => a[1] === k);
+  if (has('mf') && (gs.includes('mf') || (gs.includes('m') && gs.includes('f')))) return 'mf';
+  const g = gs[0] === 'mf' ? 'm' : gs[0];
+  return has(g) ? g : null;
+}
+const planeOK = () => !single() && !genderOn;           // the endless plane: the alphabet only
 
 /* ---------- state ---------- */
 const canvas = document.getElementById('sheet');
@@ -1268,13 +1304,31 @@ function updateChrome() {
 }
 
 function setMode(id) {
-  if (id === layoutTo || !ready) return;
+  if (!ready) return;
+  if (genderOn) { layoutTo = id; setGender(false); return; }   // back from the articles to the alphabet, in this word size
+  if (id === layoutTo) return;
   ensureLayout(id);
   layoutFrom = layoutTo; layoutTo = id; tween = REDUCED ? 1 : 0; dirty = true;
   Sound.ui(id === 'freq' ? 'up' : 'down');
-  for (const k of Object.keys(ARRANGEMENTS)) document.getElementById('mode-' + k).setAttribute('aria-pressed', String(k === id));
+  showModes();
+}
+const genderBtn = document.getElementById('mode-gender');
+function showModes() {                                   // the word-size row: Alphabetical, Frequency, and Gender where nouns have one
+  for (const k of Object.keys(ARRANGEMENTS)) document.getElementById('mode-' + k).setAttribute('aria-pressed', String(!genderOn && k === layoutTo));
+  genderBtn.setAttribute('aria-pressed', String(genderOn));
+  genderBtn.hidden = !articlesOf(dict); genderBtn.disabled = single();
+}
+/* Into or out of the articles: the words are set out afresh and come in from the middle of each letter. The words
+   inside keep the word size last chosen (every noun the same room, or the most used given more). */
+function setGender(on) {
+  if (!ready || (on && (!articlesOf(dict) || single()))) return;
+  genderOn = on; closeCard(); anim = null; vel.x = vel.y = 0; found = null;
+  endless = endlessPref && planeOK(); showEndless();
+  layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
+  showModes(); Sound.ui(on ? 'up' : 'down');
 }
 for (const k of Object.keys(ARRANGEMENTS)) document.getElementById('mode-' + k).addEventListener('click', () => setMode(k));
+genderBtn.addEventListener('click', () => { if (!genderOn) setGender(true); });
 
 const menuBtn = document.getElementById('menu');
 const panelEl = document.getElementById('panel'), mastEl = document.getElementById('masthead');
@@ -1312,9 +1366,9 @@ sliderBtn.addEventListener('click', () => {
 
 const endlessBtn = document.getElementById('opt-endless');
 endlessBtn.setAttribute('aria-pressed', String(endless));
-function showEndless() { endlessBtn.setAttribute('aria-pressed', String(endless)); endlessBtn.disabled = single(); document.getElementById('opt-move').hidden = document.getElementById('move-row').hidden = !single(); }
+function showEndless() { endlessBtn.setAttribute('aria-pressed', String(endless)); endlessBtn.disabled = !planeOK(); document.getElementById('opt-move').hidden = document.getElementById('move-row').hidden = !single(); }
 function setEndless(on) {
-  if (on === endless || !ready || single()) return;
+  if (on === endless || !ready || !planeOK()) return;
   anim = null; vel.x = vel.y = 0;
   if (on) {                                   // carry the letter being looked at across to its copy in the top row
     let near = regions[0], best = Infinity;
@@ -1804,8 +1858,10 @@ const Sound = (() => {
   const P = { ...DEFAULTS };
   /* The level of every sound but the opening's (words turning, the controls, Test and Demo), above each sound's own
      note volume ("gain"), so presets and saved settings keep their balance. 1.4 (about 3 dB louder): Sam found them a
-     little quiet for most people (10 Dec 2026). The opening's notes are set apart and unchanged. */
-  const FX = 1.4;
+     little quiet for most people (10 Dec 2026). 2.8, twice that (about 6 dB more): the opening was still far louder
+     than the turning words, which sounded right to Sam with Volume at 1.2, twice its 0.6 (11 Dec 2026). The opening's
+     notes are set apart and unchanged. */
+  const FX = 2.8;
   /* Textures: while Drift is on, the settings below are blended between saved textures and used in place of P's,
      without touching what is saved. V(k) is the value in use. */
   const MORPH_KEYS = ['tone', 'mid', 'reverb', 'ring', 'bright', 'attack', 'gain', 'pitch', 'spread', 'curve', 'focus', 'wave'];
@@ -2275,7 +2331,15 @@ function letterOf(word) {                        // the letter a word is filed u
   return c === 'ñ' || c === 'Ñ' ? 'Ñ' : c.normalize('NFD')[0].toUpperCase();
 }
 function layoutSheet() {
-  if (single()) { cols = rows = 1; WW = 2 * MARGIN + CW; WH = 2 * MARGIN + CH; return; }   // (a path's plane sets its own size)   // one topic or one word's kin: one field
+  if (single()) { cols = rows = 1; WW = 2 * MARGIN + CW; WH = 2 * MARGIN + CH; return; }
+  if (genderOn) {                                         // the articles in one line, or one above the other: whichever suits the screen
+    const arts = articlesOf(dict), r0 = canvas.getBoundingClientRect(), ins = insets();
+    const want = r0.width / Math.max(1, r0.height - ins.top - ins.bottom);
+    const size = lines => { const c = Math.max(...lines.map(l => lineCells(l).length)), r = lines.length;
+      return { lines, c, r, w: 2 * MARGIN + c * CW + (c - 1) * GAP, h: 2 * MARGIN + r * CH + (r - 1) * GAP }; };
+    const best = [size([arts]), size(arts.map(a => [a]))].sort((a, b) => Math.abs(Math.log(a.w / a.h / want)) - Math.abs(Math.log(b.w / b.h / want)))[0];
+    gLines = best.lines; cols = best.c; rows = best.r; WW = best.w; WH = best.h; return;
+  }   // (a path's plane sets its own size)   // one topic or one word's kin: one field
   const r0 = canvas.getBoundingClientRect(), aspect = r0.width / Math.max(1, r0.height);
   cols = aspect < 0.85 ? 5 : aspect < 1.35 ? 6 : 9; rows = Math.ceil(N / cols);
   WW = 2 * MARGIN + cols * CW + (cols - 1) * GAP; WH = 2 * MARGIN + rows * CH + (rows - 1) * GAP;
@@ -2298,7 +2362,7 @@ async function loadDictionary(d) {
     if (seq !== loadSeq) return;                 // a newer choice was made while this one loaded
     dict = d; LBL = LABELS[d.defs] || LABELS.en; allWords = words;
     TOPICS = topics && topics.topics; REL = rel; G = null; pathClose(); fillTopics();
-    focus = null; endless = endlessPref && !single(); showEndless();
+    focus = null; if (!articlesOf(d)) genderOn = false; endless = endlessPref && planeOK(); showEndless();
     LETTERS = d.letters.split(''); N = LETTERS.length; coll = new Intl.Collator(d.lang);
     layoutSheet();
     for (const w of words) w.uw = unitWidth(w.w, 'w');
@@ -2319,6 +2383,7 @@ async function loadDictionary(d) {
 function arrange() {
   if (opens.length) closeCard(true);                     // the words are moving to new places: an opened one closes at once
   const grp = groupNow(), by = new Map(LETTERS.map(l => [l, []])), members = grp && grp.members, inTopic = [];
+  const arts = !members && genderOn ? articlesOf(dict) : null, byG = arts && new Map(arts.map(a => [a[1], []]));
   let count = 0;
   for (const w of allWords) {
     w.P = [];
@@ -2329,7 +2394,7 @@ function arrange() {
     w.T = null; w.L = {}; w.E = {}; w.st = 0; w.mx = w.my = w.vx = w.vy = 0; w.arr = undefined;
     w.len = w.w.length;                         // rough length of the entry's text, for flipScale
     for (const sec of w.P) { w.len += 5; for (const g of sec.s) w.len += g.t.length + (g.q ? g.q.length + 3 : 0) + 2; }
-    const list = !w.P.length ? null : members ? (members.has(w.w) ? inTopic : null) : by.get(letterOf(w.w));
+    const list = !w.P.length ? null : members ? (members.has(w.w) ? inTopic : null) : arts ? byG.get(genderOf(w, arts)) : by.get(letterOf(w.w));
     if (list) { list.push(w); count++; }
   }
   if (members && grp.plane) {
@@ -2341,6 +2406,26 @@ function arrange() {
                  thread: grp.thread && grp.thread.map(x => byName.get(x)).filter(Boolean),
                  links: grp.links && grp.links.map(([a, b]) => [byName.get(a), byName.get(b)]).filter(([a, b]) => a && b), titleFs: Math.min(120, (CW + MARGIN) / Math.max(1, unitWidth(grp.title, 'w'))), born: REDUCED ? 0 : performance.now(),
                  x: MARGIN, y: MARGIN, words: inTopic, mask: fieldMask || (fieldMask = buildMask(null)), done: {}, maxH: {}, far: {}, farSmall: {}, flip: {}, wordH: {} }];
+  } else if (arts) {
+    /* Each article a row of letters, centred; its nouns run A–Z through its letters, each letter taking a share of
+       them as large as its share of the article's ink. */
+    regions = []; const born = REDUCED ? 0 : performance.now(), cells = new Map(arts.map(a => [a[1], []]));
+    gLines.forEach((line, row) => {
+      const lc = lineCells(line), shift = (cols - lc.length) * (CW + GAP) / 2;
+      lc.forEach((c, j) => { if (c) cells.get(c[1]).push({ ch: c[0], x: MARGIN + j * (CW + GAP) + shift, y: MARGIN + row * (CH + GAP), mask: buildMask(c[0]) }); });
+    });
+    for (const [g, cs] of cells) {
+      const list = byG.get(g).sort((a, b) => coll.compare(a.w, b.w));
+      const ink = cs.map(c => c.mask.sat[MH * (MW + 1) + MW]), total = ink.reduce((a, b) => a + b, 0);
+      let from = 0, acc = 0;
+      cs.forEach((c, j) => {
+        acc += ink[j]; const to = j === cs.length - 1 ? list.length : Math.round(list.length * acc / total);
+        const words = list.slice(from, to); from = to;
+        const i = regions.length;
+        words.slice().sort((a, b) => (a.r || 1e9) - (b.r || 1e9)).forEach((w, fi) => { w.fi = fi; w.ri = i; });
+        regions.push({ id: g + ':' + c.ch + j, x: c.x, y: c.y, words, mask: c.mask, born, done: {}, maxH: {}, far: {}, farSmall: {}, flip: {}, wordH: {} });
+      });
+    }
   } else {
     const lastRow = N - (rows - 1) * cols, shift = (cols - lastRow) * (CW + GAP) / 2;
     regions = LETTERS.map((l, i) => {
@@ -2354,7 +2439,7 @@ function arrange() {
   ensureLayout('alpha'); ensureLayout(layoutTo);
   let minH = Infinity; for (const r of regions) for (const w of r.words) minH = Math.min(minH, w.L.alpha.h);
   maxS = 520 / ((isFinite(minH) ? minH : CH) * 0.62);
-  footText.textContent = `${count.toLocaleString('en')} words${members && !focus && !path ? ' in this topic' : ''} · definitions from `;
+  footText.textContent = `${count.toLocaleString('en')} ${arts ? 'nouns' : 'words'}${members && !focus && !path ? ' in this topic' : ''} · definitions from `;
   const a = el('a', '', dict.source); a.href = dict.source_url; a.target = '_blank'; a.rel = 'noopener';
   // Every dictionary's word ranks come from FrequencyWords (directly, or through doozan's lemma list), CC BY-SA 4.0.
   const fw = el('a', '', 'FrequencyWords'); fw.href = 'https://github.com/hermitdave/FrequencyWords'; fw.target = '_blank'; fw.rel = 'noopener';
@@ -2697,6 +2782,7 @@ function placeTitlePick(b) {                            // the unseen picker fol
 }
 function fillTopics() {                                  // the picker: every topic the dictionary has (or, for a word, its kin)
   findForm.hidden = single(); findQ.placeholder = LBL.find; findNote.hidden = true;   // finding a word: the alphabet only
+  showModes();
   if (topicSel.parentNode !== topicWrap) topicWrap.append(topicSel);   // in the masthead, except for a topic (below)
   topicSel.textContent = ''; topicsBtn.hidden = !TOPICS; syncView(); focusX.hidden = !focus && !path;
   if (path) { topicWrap.hidden = true; return; }
@@ -2718,7 +2804,7 @@ function setTopics(on) {                                 // letters <-> topics: 
   topicMode = on; syncView();
   closeCard(); anim = null; vel.x = vel.y = 0; zv = 0;
   focus = null; pathClear(); pathSteps.textContent = ''; fillTopics();
-  endless = endlessPref && !single(); showEndless();
+  endless = endlessPref && planeOK(); showEndless();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
 }
 /* View: the alphabet or a topic. A path and a word's related words are reached by doing something (typing two
@@ -2910,7 +2996,7 @@ function focusOn(w, kind) {
 function focusClose() {                                   // back to where the reader was: the alphabet (at the word) or the topic
   if (!focus) return;
   const w = focus.w; focus = null; flyAway = null; closeCard();
-  fillTopics(); endless = endlessPref && !single(); showEndless();
+  fillTopics(); endless = endlessPref && planeOK(); showEndless();
   layoutSheet(); arrange(); measureView();
   if (!single() && w.L[layoutTo]) { const p = placeOf(w, { x: cam.x, y: cam.y }), r = regions[w.ri]; Object.assign(cam, { x: p.x, y: p.y, s: Math.min(maxS, 0.85 * turnFrom(r)) }); }
   else Object.assign(cam, endless ? endlessStart() : homeView());
@@ -2931,7 +3017,7 @@ function kinFrom(w, px, py) {                             // the other words fly
 }
 focusX.addEventListener('click', () => { if (path) pathClose(); else focusClose(); });
 function refreshView() {                                  // set out whatever is to be shown now, seen whole
-  closeCard(); fillTopics(); endless = endlessPref && !single(); showEndless();
+  closeCard(); fillTopics(); endless = endlessPref && planeOK(); showEndless();
   layoutSheet(); arrange(); measureView(); Object.assign(cam, endless ? endlessStart() : homeView()); dirty = true;
 }
 
@@ -3062,7 +3148,8 @@ function findWord() {
   const w = findLookup(findQ.value);
   if (!w) {
     if (!findQ.value.trim()) return;
-    findNote.textContent = LBL.notFound(findQ.value.trim()); findNote.hidden = false;
+    const t = findQ.value.trim(), lo = t.toLowerCase(), any = genderOn && allWords.some(x => x.P.length && x.w.toLowerCase() === lo);
+    findNote.textContent = any ? LBL.notNoun(t) : LBL.notFound(t); findNote.hidden = false;
     clearTimeout(findNoteTimer); findNoteTimer = setTimeout(() => { findNote.hidden = true; }, 2600); return;
   }
   findQ.value = w.w; findQ.blur(); findNote.hidden = true; setMenu(false); closeCard(); vel.x = vel.y = 0;
@@ -3077,7 +3164,7 @@ findQ.addEventListener('input', e => {                    // suggestions: words 
   if (e.inputType === 'insertReplacementText' || !e.inputType) { findWord(); return; }   // a suggestion was picked
   const p = plain(findQ.value.trim()); findWords.textContent = '';
   if (!p.length) return;
-  let k = 0; for (const w of allWords) { if (w.P.length && plain(w.w).startsWith(p)) { findWords.append(el('option', '', w.w)); if (++k >= 12) break; } }
+  let k = 0; for (const w of allWords) { if (w.P.length && w.L[layoutTo] && plain(w.w).startsWith(p)) { findWords.append(el('option', '', w.w)); if (++k >= 12) break; } }
 });
 function placeOf(w, near) {                               // a word's centre on the sheet; on the endless plane, its copy nearest `near`
   const L = w.L[layoutTo], x0 = L.x + L.w / 2, y0 = L.y + L.h / 2;
