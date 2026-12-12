@@ -135,6 +135,9 @@ body.menu-open #panel { display: flex; }
 #mcard .presetwrap select { font-size: 14px; }
 #mcard .finetune { color: var(--rubric); }
 #mcard .finetune[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
+#mcard .credits { margin: 0 4px 4px; text-align: right; font: italic 12px/1.35 var(--font-text); color: var(--ink-soft); }
+#mcard .credits:empty { display: none; }
+#mcard .credits a { color: inherit; }
 #mcard .byline { margin: 2px 4px 4px; text-align: right; font: italic 13px/1.2 var(--font-text); color: var(--ink-soft); letter-spacing: .01em; }
 .presetwrap { display: block; position: relative; min-width: 0; }
 .presetwrap::after { content: "▾"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--rubric); font-size: 12px; pointer-events: none; }
@@ -199,7 +202,6 @@ body.menu-open #panel { display: flex; }
   max-width: calc(100% - 24px);
 }
 #foot a { color: inherit; }
-#foot:has(#foot-text:empty) { display: none; }
 
 /* The card is no longer shown: a tapped word opens in place on the sheet (see openCard). It is kept, out of
    sight, so screen readers still hear the entry. */
@@ -235,7 +237,7 @@ button:focus-visible, a:focus-visible, #zoom:focus-visible { outline: 2px solid 
 #menu i::after { top: 6px; }
 #menu[aria-expanded="true"] { background: var(--ink); color: var(--paper-light); }
 body:not(.menu-open) #tune { display: none; }
-@media (max-width: 640px), (max-height: 500px) {   /* small screens: the overall credit waits behind the menu too */
+@media (max-width: 640px), (max-height: 500px) {   /* small screens: the copyright and version wait behind the menu too */
   #foot { display: none; }
   body.menu-open #foot { display: block; }
 }
@@ -318,6 +320,7 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
   </div>
   <button type="button" id="tune-btn" class="finetune" aria-expanded="false" aria-controls="tune">Fine-tune sound…</button>
   <p class="byline">by Sam Friedman</p>
+  <p class="credits" id="foot-text"></p>
 </div>
 </div>
 
@@ -334,7 +337,9 @@ body.intro #masthead, body.intro #panel, body.intro #menu, body.intro #zoom, bod
 
 <div id="zoom" class="label" hidden role="slider" tabindex="0" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="knob"></div></div>
 
-<div id="foot" class="label"><span id="foot-text"></span><span id="foot-c"> · © 2026 Sam Friedman. All rights reserved.</span></div>
+<!-- The foot: the copyright and the version (stamped by scripts/publish_site.sh; "local" when run from this folder), so a
+     phone can be checked against the latest publish (Sam, 11 Dec 2026). The sources are credited in the menu. -->
+<div id="foot" class="label">© 2026 Sam Friedman. All rights reserved. · <span id="foot-v" title="commit b6b95ff, 11 Dec 2026">v127</span></div>
 
 <aside id="card" class="label" hidden aria-live="polite">
   <button id="close" type="button" aria-label="Close definition">×</button>
@@ -972,10 +977,28 @@ function animTo(t, dur = 620, next = null) {           // next: called when the 
   if (REDUCED || dur <= 0) { cam.x = t.x; cam.y = t.y; cam.s = t.s; anim = null; dirty = true; if (next) next(); return; }
   anim = { from: { ...cam }, to: t, t0: performance.now(), dur, next };
 }
-function flyTo(x, y, s, done) {                          // a long way: rise to see both ends, then come down
-  const d = Math.hypot(x - cam.x, y - cam.y), low = Math.min(cam.s, s), mid = Math.min(low, Math.min(vw, vh) * 0.75 / Math.max(d, 1));
-  if (mid < low * 0.8) animTo({ x: (cam.x + x) / 2, y: (cam.y + y) / 2, s: mid }, 750, () => animTo({ x, y, s }, 900, done));
-  else animTo({ x, y, s }, 900, done);
+/* A long way, as one flight (Sam, 11 Dec 2026: "a gentle take off and landing so you can really see the words start to
+   fly by, then smallen, then arrive"): the camera rises while it starts across, so the words begin streaming past
+   before they shrink, and comes down while it is still arriving. It follows van Wijk and Nuij's smooth zoom-and-pan
+   path ("Smooth and efficient zooming and panning", 2003), the curve along which the view seems to move at an even
+   pace. FLY.rho sets how high it rises (lower stays closer to the words, so more of them fly by), FLY.pace the ms
+   for each unit of the path, and the whole is eased in and out so it leaves and lands softly. */
+const FLY = { rho: 0.75, pace: 700, min: 1000, max: 5200 };
+function flyPath(x0, y0, s0, x1, y1, s1) {
+  const V = Math.min(vw, vh), w0 = V / s0, w1 = V / s1, dx = x1 - x0, dy = y1 - y0, d2 = dx * dx + dy * dy, d1 = Math.sqrt(d2);
+  const rho = FLY.rho, r2 = rho * rho, r4 = r2 * r2;
+  if (d1 < 1e-6 * w0) { const S = Math.log(w1 / w0) / rho; return { S: Math.abs(S), at: t => ({ x: x0 + t * dx, y: y0 + t * dy, s: V / (w0 * Math.exp(rho * t * S)) }) }; }
+  const b0 = (w1 * w1 - w0 * w0 + r4 * d2) / (2 * w0 * r2 * d1), b1 = (w1 * w1 - w0 * w0 - r4 * d2) / (2 * w1 * r2 * d1);
+  const q0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), q1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), S = (q1 - q0) / rho;
+  const ch = Math.cosh(q0), sh = Math.sinh(q0);
+  return { S, at: t => { const u = w0 / (r2 * d1) * (ch * Math.tanh(rho * t * S + q0) - sh);
+    return { x: x0 + u * dx, y: y0 + u * dy, s: V / (w0 * ch / Math.cosh(rho * t * S + q0)) }; } };
+}
+function flyTo(x, y, s, done) {
+  s = clamp(s, minS, maxS); zv = 0; vel.x = vel.y = 0;
+  const f = flyPath(cam.x, cam.y, cam.s, x, y, s);
+  if (REDUCED || !isFinite(f.S)) { animTo({ x, y, s }, 900, done); return; }
+  anim = { from: { ...cam }, to: { x, y, s }, t0: performance.now(), dur: clamp(f.S * FLY.pace, FLY.min, FLY.max), next: done, path: f.at };
 }
 const vel = { x: 0, y: 0 };
 /* Zoom glide: a wheel, trackpad or pinch zoom keeps rolling for a moment after it is let go, the way a
@@ -2260,11 +2283,19 @@ function frame(now) {
   if (meter) meterTick(now);
   if (intro) introTick(now);
   if (anim) {
-    const k = clamp((now - anim.t0) / anim.dur, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    const k = clamp((now - anim.t0) / anim.dur, 0, 1);
+    if (anim.path) {                                               // a flight (flyTo): eased gently at both ends
+      const p = anim.path(k >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * k)), ns = clamp(p.s, minS, maxS);
+      tex.x += p.x * ns - cam.x * cam.s; tex.y += p.y * ns - cam.y * cam.s;   // the grain moves with the sheet
+      cam.x = p.x; cam.y = p.y; cam.s = ns;
+      if (k >= 1) { cam.x = anim.to.x; cam.y = anim.to.y; cam.s = anim.to.s; }
+    } else {
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     const s0 = cam.s;
     cam.s = anim.from.s * Math.pow(anim.to.s / anim.from.s, e);
     tex.x += anim.to.x * (cam.s - s0); tex.y += anim.to.y * (cam.s - s0);   // grain holds on the destination
     cam.x = anim.from.x + (anim.to.x - anim.from.x) * e; cam.y = anim.from.y + (anim.to.y - anim.from.y) * e;
+    }
     if (k >= 1) { const nx = anim.next; anim = null; if (nx) nx(); } dirty = true;
   } else if (!pts.size) {
     if (Math.abs(vel.x) + Math.abs(vel.y) > 0.004) {               // the throw
